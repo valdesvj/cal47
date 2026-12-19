@@ -1,0 +1,71 @@
+"""Run CAL47 in the real C47 firmware simulator (t47) and compare each screen with the Python drawing of
+tests/test_cal47.py. The key wait (PAUSE 50 / KEY? 19 / GTO 03) is replaced by SNAP and a key read from
+R50.. (R98 points to the next one): t47 cannot press keys while a program runs.
+Needs a t47 built from c43 (make simc47 t47; its res folder next to it) and rejig through Almanac 47's
+tools/build_navopt.py. Today is the computer's date. Usage: python3 tests/test_cal47_fw.py PATH/TO/t47 OUTDIR"""
+import os, sys, glob, subprocess, datetime, shutil
+CAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+sys.path.insert(0, os.path.join(CAL, 'tests'))
+import test_cal47 as T
+from calref import jdn
+
+t47, out = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
+os.makedirs(out, exist_ok=True)
+src = open(os.path.join(CAL, 'CAL47.txt')).read()
+wait = 'LBL 03\nPAUSE 50\nKEY? 19\nGTO 03\n'
+assert src.count(wait) == 1
+src = src.replace(wait, 'LBL 03\nSNAP\nRCL IND 98\nSTO 19\n1\nSTO+ 98\n')
+src = src.replace('\nEND', '\nLBL "RI"\nWOYISO\nRTN\nLBL "RU"\nWOYUS\nRTN\nLBL "RM"\nWOYME\nRTN\nEND')
+lst = os.path.join(out, 'CALFW.txt')
+open(lst, 'w').write(src)
+sys.path[:0] = [os.path.join(T.ALM, 'tools')]
+import build_navopt as N
+N.p47(lst)
+
+keys = [T.F2, T.DN, T.DN, T.UP, T.K8, T.K2, T.K2, T.K5, T.F3, T.F4, T.UP, T.F1, T.F4, T.F3, T.DN, T.F2,
+        T.K6, T.F5, T.F4, T.F1, T.F6]
+d = datetime.date.today(); today = jdn(d.year, d.month, d.day)
+n = 0
+for rule, lab in ((1.4, 'RI'), (7.6, 'RU'), (6.5, 'RM')):
+    run = os.path.join(out, lab); shutil.rmtree(run, ignore_errors=True); os.makedirs(run)
+    os.symlink(os.path.join(os.path.dirname(os.path.abspath(t47)), 'res'), os.path.join(run, 'res'))
+    tcl = ['readp %s' % lst.replace('.txt', '.p47'), 'xeq %s' % lab, 'reg 98 50']
+    tcl += ['reg %d %d' % (50 + i, k) for i, k in enumerate(keys)]
+    tcl += ['xeq CAL', 'puts "DONE X=[reg X] Y=[reg Y] Z=[reg Z] T=[reg T] R13=[reg 13] R38=[reg 38]"']
+    open(os.path.join(run, 't.t47'), 'w').write('\n'.join(tcl) + '\n')
+    r = subprocess.run([t47, '--reset', '--script', 't.t47'], cwd=run, capture_output=True,
+                       text=True, timeout=300)
+    errs = [l for l in r.stdout.splitlines() if 'In function' in l or 'error' in l.lower()]
+    done = [l for l in r.stdout.splitlines() if l.startswith('DONE')]
+    shots = sorted(glob.glob(os.path.join(run, '2*.bmp')))
+    print(lab, 'screens:', len(shots), done, errs[:3])
+    # the expected states, as in test_cal47
+    st = dict(view=0, w=0, rule=rule, ym=(d.year, d.month)); states = [dict(st)]
+    for k in keys[:-1]:
+        (y, m), six = st['ym'], st['view'] == 1
+        step = lambda q: (lambda t: (t // 12, t % 12 + 1))(y * 12 + m - 1 + q)
+        if k in (T.UP, T.K4): st['ym'] = step(-1)
+        elif k in (T.DN, T.K6): st['ym'] = step(1)
+        elif k == T.K8: st['ym'] = step(-6 if six else -12)
+        elif k == T.K2: st['ym'] = step(6 if six else 12)
+        elif k in (T.K5, T.F5): st['ym'] = (d.year, d.month)
+        elif k in (T.K1, T.F3): st['w'] = 1 - st['w']
+        elif k == T.F1: st['view'] = 0
+        elif k == T.F2: st['view'] = 1
+        elif k == T.F4: st['rule'] = T.RULE_NEXT[st['rule']]
+        states.append(dict(st))
+    assert len(shots) == len(states), (len(shots), len(states))
+    from PIL import Image
+    for i, (f, s) in enumerate(zip(shots, states)):
+        im = Image.open(f).convert('L')
+        frame = {(239 - yy, xx) for yy in range(240) for xx in range(400) if im.getpixel((xx, yy)) < 128}
+        y, m = s['ym']
+        if s['view']: T.check_six(frame, y, m, today, s['rule'])
+        else: T.check_frame(frame, y, m, today, s['rule'], s['w'])
+        T.check_menu(frame, s['view'], s['w'], s['rule'])
+        # nothing else on the screen: the frame is exactly calendar + menu (month view: checked by regions)
+        if s['view']:
+            assert frame == T.mon_pixels(y, m, today, s['rule']) | T.menu_pixels(s['view'], s['w'], s['rule'])
+        im.resize((800, 480), Image.NEAREST).save(os.path.join(out, '%s_%02d.png' % (lab, i)))
+        n += 1
+print('firmware: %d screens match the Python drawing' % n)

@@ -1,16 +1,21 @@
 # CAL 47: `cal` for the C47 / R47
 
-A month calendar like Unix `cal` and `cal -w`, drawn with ATEXT on the C47 / R47 screen (DM42n). Today is shown
-in reverse video. The arrows change the month. The first day of the week follows the firmware's week-of-year
-rule (WOY), so the calendar starts on Monday, Sunday or Saturday as the calculator is set.
+A month calendar like Unix `cal` and `cal -w`, drawn with ATEXT on the C47 / R47 screen (DM42n), with a 6-month
+view and a softkey menu. Today is shown in reverse video. The arrows change the month. The first day of the week
+follows the firmware's week-of-year rule (WOY), so the calendar starts on Monday, Sunday or Saturday as the
+calculator is set, and a softkey changes the rule from inside CAL.
 
 | `XEQ "CAL"` (ISO rule) | `XEQ "CALW"` (`cal -w`) |
 | --- | --- |
 | ![CAL](docs/cal47_iso.png) | ![CALW](docs/cal47_w_iso.png) |
 
-| US rule (Sunday first) | ME rule (Saturday first) |
+| 6 MON (ISO rule) | 6 MON with the US rule |
 | --- | --- |
-| ![US](docs/cal47_us.png) | ![ME](docs/cal47_me.png) |
+| ![6 MON](docs/cal47_6mon.png) | ![6 MON US](docs/cal47_6mon_us.png) |
+
+| US rule (Sunday first), week numbers on | ME rule (Saturday first) |
+| --- | --- |
+| ![US](docs/cal47_menu_weeks.png) | ![ME](docs/cal47_me.png) |
 
 ## Needs
 
@@ -18,16 +23,34 @@ rule (WOY), so the calendar starts on Monday, Sunday or Saturday as the calculat
   Checked against the c43 source of master, 7 Dec 2026 (after 00.109.05.00b2).
 - Load: `CAL47.txt` → `.p47` with rejig (`--ops=r47`), then READP. Two global labels: `CAL` and `CALW`.
 
+## Softkeys
+
+The menu on the bottom line is drawn by CAL itself (the six keys under the screen send key codes 11–16, read by
+the same `KEY?` loop as the other keys). The view in use and WEEK#, when it is on, are shown in reverse video.
+
+| F1 | F2 | F3 | F4 | F5 | F6 |
+| --- | --- | --- | --- | --- | --- |
+| MONTH | 6 MON | WEEK# | ISO / US / ME | TODAY | END |
+
+- **MONTH**: one month, large (as `cal`).
+- **6 MON**: six months, three across and two down, in the tiny font. The title gives the range, for example
+  "Dec 2026 - May 2027".
+- **WEEK#**: week numbers on / off. They show in the month view only: the 6-month view has no room for them.
+- **ISO / US / ME**: the week rule, ISO → US → ME → ISO. The label shows the rule in use. This sets the
+  calculator's own rule (`WOY_(ISO)`, `WOY_(US)`, `WOY_(ME)`), so it stays set after CAL ends.
+- **TODAY**: back to this month (in 6 MON, the window starts with this month).
+- **END**: end.
+
 ## Keys
 
-| Key | Does |
-| --- | --- |
-| ▲ / 4 | previous month |
-| ▼ / 6 | next month |
-| 8 / 2 | previous / next year |
-| 5 | back to today |
-| 1 | week numbers on / off (`cal` ↔ `cal -w`) |
-| 0 or EXIT | end |
+| Key | MONTH | 6 MON |
+| --- | --- | --- |
+| ▲ / 4 | previous month | window one month back |
+| ▼ / 6 | next month | window one month forward |
+| 8 / 2 | previous / next year | window six months back / forward |
+| 5 | back to today | back to today |
+| 1 | week numbers on / off (`cal` ↔ `cal -w`) | the same (shown in MONTH) |
+| 0 or EXIT | end | end |
 
 **R47:** the arrows sit one row lower on the R47 (▲ 61, ▼ 71; on the C47 ▲ 51, ▼ 61), and a running program can't
 tell the two apart. The codes are set at the start of `LBL 01` (`51 STO 25`, `61 STO 26`): change them to 61 and
@@ -38,8 +61,9 @@ tell the two apart. The codes are set at the start of `LBL 01` (`51 STO 25`, `61
 The firmware has no separate first-day-of-week flag. The first day comes with the week-numbering rule set in the
 date settings: **WOY_(ISO)** (Monday; week 1 holds the first Thursday, the default), **WOY_(US)** (Sunday; week 1
 holds 1 January) or **WOY_(ME)** (Saturday; week 1 holds 1 January). `WOY#` returns the rule as
-`first day + decision day / 10` with 1 = Monday … 7 = Sunday: ISO 1.4, US 7.6, ME 6.5. CAL reads it each time it
-starts: the column order comes from the integer part, and the week numbers of `CALW` follow the whole rule.
+`first day + decision day / 10` with 1 = Monday … 7 = Sunday: ISO 1.4, US 7.6, ME 6.5. CAL reads it when it
+starts and after the rule softkey (`LBL 26`): the column order comes from the integer part, and the week numbers
+follow the whole rule.
 
 ## Week numbers: CAL computes them itself
 
@@ -90,36 +114,52 @@ Reported as [c43 issue #678](https://gitlab.com/rpncalculators/c43/-/work_items/
   Six rows (as `cal`), pitch 24 px, columns 40 px. GRFNT 20: digits and the space are 8 px wide, so `" 7"` and
   `"17"` right-align.
 - Today: the digits in a 24 × 18 box, XOR'd with AGRAPH (GRMOD 3, R27 = 18 ones, WSIZE 64 while CAL runs).
+- 6 MON (`LBL 50`): month k of the window from `LBL 75` (R11 / R12 + k, then `LBL 21`), title "Mmm YYYY" by
+  `LBL 77`. GRFNT 10: 6 px a character, columns 18 px, rows 11 px; blocks 134 px apart, tops at rows 203 and 112.
+  Month names are centred by a table of 9-character entries. Today: an 11 × 14 box XOR'd with R38 (11 ones).
+- Menu (`LBL 60`): labels in GRFNT 20 on row 1, a line on row 21 (AGRAPH of `1#2`, 400 columns), separators, and
+  the keys that are on XOR'd in reverse (`LBL 62`). AGRAPH takes a binary integer only: a plain `1` is refused.
 - Keys: `PAUSE 50 / KEY? 19 / GTO 03`, the wait of Almanac 47 and Elements 47.
 - Stack depth: 4 levels at most, so it works at SSIZE 4 too.
 
 ## Registers and settings
 
-- R10–R33 are used, then cleared at the end. X, Y, Z, T are kept in local registers (LocR 4) and given back.
-  No flags are used.
+- R10–R38 are used, then cleared at the end. X, Y, Z, T are kept in local registers (LocR 4) and given back.
+  No flags are used. R34 is the view (0 MONTH, 1 6 MON), R35–R37 the 6-month block, R38 its highlight pattern.
+- The week rule is the calculator's own setting: the rule softkey changes it on purpose, and CAL leaves it as chosen.
 - GRFNT 20 and GRMOD 0 are restored at the end, and so is WSIZE (`WSIZE#` at the start, `WSIZE IND 28` at the end).
 
 ## Commands to try on the calculator first
 
-These are in the firmware (items.c), but no Victor program has run them yet on a C47: **`WOY#`**, **`WSIZE#`**,
-**`WSIZE IND 28`**. Everything else (ATEXT Z, GRFNT, GRMOD, AGRAPH, KEY?, PAUSE, αIP, αSL, αLEFT, Date→ⅅ, ⅅ→J,
-→REAL, LocR, R-CLR, DSE) already runs in Almanac 47, Elements 47 or Chess 47. If `WSIZE IND` is refused, replace
-it with `WSIZE 64`, as Almanac 47 does.
+- **The softkeys inside a running program**: F1–F6 should reach `KEY?` as key codes 11–16 (input.c lists them as
+  the softkeys), but only the calculator can show that a press during `PAUSE` comes through.
+- **`WOY#`**, **`WOYISO` / `WOYUS` / `WOYME`**, **`WSIZE#`**, **`WSIZE IND 28`**: they run in the firmware
+  simulator (`tests/test_cal47_fw.py`), but no Victor program has run them yet on a C47. If `WSIZE IND` is
+  refused, replace it with `WSIZE 64`, as Almanac 47 does.
+
+Everything else (ATEXT Z, GRFNT, GRMOD, AGRAPH, KEY?, PAUSE, αIP, αSL, αLEFT, Date→ⅅ, ⅅ→J, →REAL, LocR, R-CLR,
+DSE) already runs in Almanac 47, Elements 47 or Chess 47.
 
 ## Tests
 
 ```
 python3 tests/test_calref.py   # JDN, Y/M/D, weekday, ISO weeks against Python's datetime, 1583-2600
-python3 tests/test_cal47.py    # CAL47.txt in Almanac 47's c47sim (~/opt/almanac47): 294 screens, pixel for pixel
+python3 tests/test_cal47.py    # CAL47.txt in Almanac 47's c47sim (~/opt/almanac47): 357 screens, pixel for pixel
 python3 tests/test_cal47.py --png docs
+python3 tests/test_cal47_fw.py ~/opt/c43/t47 /tmp/calfw   # the real firmware (t47 from c43): 63 screens
 ```
 
 `test_cal47.py` runs the program with ISO, US and ME rules through keys (months across years, year jumps, today,
-weeks on/off) and checks every cell, the header, the week column and the highlight pixel for pixel. It also checks
-that the stack, registers, GRFNT and GRMOD come back. c47sim doesn't model `WOY#`, `WSIZE#` or `WSIZE IND`, so
-the test swaps those for constants.
+weeks on/off, the softkeys, the 6-month view and its scrolling, the rule key) and checks every cell, the header,
+the week column, the highlight, the 6-month view and the menu pixel for pixel. It also checks that the stack,
+registers, GRFNT and GRMOD come back and that the rule is left as chosen. c47sim doesn't model `WOY#`, the
+`WOY` rule commands, `WSIZE#` or `WSIZE IND`, so the test swaps those: R99 stands for the calculator's rule.
+
+`test_cal47_fw.py` compiles a copy with rejig and runs it in t47, the c43 firmware simulator, under each rule, then
+compares every screen (SNAP) with the same Python drawing. t47 can't press keys while a program runs, so in that
+copy the key wait is replaced by SNAP and a key read from registers; everything else is the real firmware.
 
 ## Not done (yet)
 
-- `cal -y`: twelve months don't fit at a readable size. Three months side by side (`cal -3`) would fit in
-  the tiny font (GRFNT 10), and master's GRFNT 30–41 (numeric fonts) could make a bigger single month.
+- `cal -y`: twelve months don't fit at a readable size (`python/year_mock.py`), so CAL has the 6-month view
+  instead. Master's GRFNT 30–41 (numeric fonts) could make a bigger single month.
