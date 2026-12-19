@@ -78,6 +78,9 @@ The next line, `modulo((int32_t)(dow - firstDayOfWeek), 7)`, gives the same resu
 stays as it is. Test cases: 2023-01-02 under ISO (week 1, master gives 2) and 2022-01-01 under ME (week 1, master
 gives 0).
 
+Reported as [c43 issue #678](https://gitlab.com/rpncalculators/c43/-/work_items/678); the fix is in
+[c43 merge request !2139](https://gitlab.com/rpncalculators/c43/-/merge_requests/2139) (open, 19 Dec 2026).
+
 ## How it works
 
 - Today: `Date→ⅅ ⅅ→J →REAL` (the JDN, as MOON47 and NAV read it). The year and month to show: `LBL 20`
