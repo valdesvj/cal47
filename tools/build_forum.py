@@ -24,7 +24,7 @@ import os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'build', 'forum')
 AUTHOR = 'Victor Valdes'
-VERSION = '2.3.0'
+VERSION = '2.3.1'
 SOURCE = 'https://github.com/valdesvj/cal47'
 COL = 32                                  # the column of the ';' comments
 

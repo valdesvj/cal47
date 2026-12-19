@@ -1,6 +1,6 @@
 @ Index:   Calendar: one month or six, today in reverse video, week numbers, ISO / US / ME week rules
 @ Author:  Victor Valdes
-@ Version: 2.3.0
+@ Version: 2.3.1
 @ Source:  https://github.com/valdesvj/cal47
 @ Model:   C47 and R47 (the arrow keys of each from KTYP)
 @ Tested:  on a C47 (DM42n), 19 Dec 2026: runs, softkeys and keys respond (not yet on an R47);
@@ -31,7 +31,7 @@
 @   5         back to today
 @   1         week numbers on / off
 @   0 EXIT    the end
-@ C47 and R47: one file. The arrows are one row lower on the R47; CAL 47 finds the model at the start (KTYP).
+@ C47 and R47: one file. The arrows are one row lower on the R47; after each key the routine KEYC (KTYP) gives the R47 arrows the C47 codes.
 @
 @ ---- What it changes on your calculator ----
 @ Your stack (X, Y, Z, T) is given back at the end. Registers R10-R38 are used and cleared at the end;
@@ -71,23 +71,10 @@ R↓
 STO R.03                        ; R.03 your T
 @
 @ ---- Start ----
-@ R10-R38 cleared (R-CLR 10.29: 29 registers from R10), so the view is MONTH and the week numbers are off. The
-@ key codes of the arrows, from KTYP: key code 71 is the shift key on a C47 (type 11) and DOWN on an R47 (type
-@ 12), so UP = 10 x type - 59 (C47 51, R47 61) and DOWN = UP + 10. Your word size kept in R28, then WSIZE 64 for
-@ the AGRAPH patterns (binary integers).
+@ R10-R38 cleared (R-CLR 10.29: 29 registers from R10), so the view is MONTH and the week numbers are off. Your
+@ word size kept in R28, then WSIZE 64 for the AGRAPH patterns (binary integers).
 10.29                           ; R10, 29 registers
 R-CLR                           ; clear the registers of X (10.29: 29 from R10)
-71                              ; key code 71: the shift key on a C47, DOWN on an R47
-STO 25                          ; R25 key code of UP (C47 51, R47 61)
-KTYP 25                         ; the type of key code R25: 11 shift key (C47), 12 other (R47)
-10                              ; 10 x type - 59: UP
-×
-59
--
-STO 25                          ; R25 key code of UP (C47 51, R47 61)
-10                              ; DOWN: one row lower
-+
-STO 26                          ; R26 key code of DOWN (C47 61, R47 71)
 WSIZE#                          ; your word size
 STO 28                          ; R28 your word size, given back at the end
 WSIZE 64                        ; 64 bits for the AGRAPH patterns
@@ -126,6 +113,7 @@ DO 01                           ; loop 01
       KEY? 14                   ; true while no key; else its code to R14
     WHILE 02                    ; test above false: out of loop 02
     ENDDO 02                    ; back to DO 02
+    XEQ 90                      ; -> :KEYC:
     XEQ 04                      ; -> :KEYS:
     RCL 34                      ; R34 what the key did: 0 nothing, 1 draw again, 2 END
     X≠0?                        ; a key that does something?
@@ -159,7 +147,8 @@ STO 34                          ; R34 what the key did: 0 nothing, 1 draw again,
 @
 @ ---- UP, 4 (and 75): one month back, six months in 6 MON: -5 x view - 1 months ----
 RCL 14                          ; R14 key code
-RCL- 25                         ; R25 key code of UP (C47 51, R47 61)
+51                              ; key code: UP
+-
 RCL 14                          ; R14 key code
 62                              ; key code: key 4
 -
@@ -180,7 +169,8 @@ ENDIF 02                        ; end of IF 02
 @
 @ ---- DOWN, 6 (and 85): one month forward, six months in 6 MON: 5 x view + 1 months ----
 RCL 14                          ; R14 key code
-RCL- 26                         ; R26 key code of DOWN (C47 61, R47 71)
+61                              ; key code: DOWN
+-
 RCL 14                          ; R14 key code
 64                              ; key code: key 6
 -
@@ -994,5 +984,34 @@ WHILE 13                        ; test above false: out of loop 13
 ENDDO 13                        ; back to DO 13
 0                               ; draw mode back: set pixels
 GRMOD                           ; draw mode X: 0 set pixels, 3 XOR
+RTN                             ; return
+@
+@ ---- KEYC: the arrows of an R47 get the C47 codes ----
+@ KEY? gives the place of a key, and the R47 has its arrows one row lower than the C47: UP 61 and DOWN 71
+@ (C47: 51 and 61; 71 is the shift key there). KTYP of key code 71 gives the model: 11 on a C47 (the shift key),
+@ 12 on an R47. On an R47 the codes 51 (XEQ), 61 (UP) and 71 (DOWN) get 10 less: 41 (no key CAL47 uses), 51
+@ and 61, the C47 codes. x = key - 61 is -10, 0 or 10 for these three only, so x (x² - 100) = 0 tests them at
+@ once. KEYC uses the stack only: no register but R14, nothing kept after it (your stack comes back at the end
+@ of CAL47 from R.00-R.03).
+LBL 90                          ; :KEYC:
+71                              ; key code 71: the shift key on a C47, DOWN on an R47
+KTYP X                          ; the type of the key code in X: 11 the shift key (C47), 12 another key (R47)
+12                              ; type 12: an R47
+X=Y?
+IF 20                           ; test above true: on; false: to ELSE / ENDIF 20
+  RCL 14                        ; R14 key code
+  61                            ; x = key - 61
+  -
+  ENTER
+  x²
+  100
+  -
+  ×                             ; x (x² - 100): 0 for 51, 61, 71 only
+  X=0?
+  IF 21                         ; test above true: on; false: to ELSE / ENDIF 21
+    10                          ; the C47 code: 10 less
+    STO- 14                     ; R14 key code
+  ENDIF 21                      ; end of IF 21
+ENDIF 20                        ; end of IF 20
 RTN                             ; return
 END

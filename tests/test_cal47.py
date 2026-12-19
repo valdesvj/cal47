@@ -84,8 +84,8 @@ RTN
 
 def program(model='C47'):
     t = '\n'.join(l.strip() for l in SRC.split('\n'))
-    assert t.count('\nKTYP 25\n') == 1
-    t = t.replace('\nKTYP 25\n', '\n%d\n' % (11 if model == 'C47' else 12))
+    assert t.count('\nKTYP X\n') == 1
+    t = t.replace('\nKTYP X\n', '\n%d\n' % (11 if model == 'C47' else 12))
     t = t.replace('\n→REAL\n', '\n').replace('\nWDAY\n', '\nⅅ→J\n7\nMOD\n1\n+\n').replace('\nWOY#\n', '\nRCL 99\n')
     for name, v in (('WOYISO', '1.4'), ('WOYUS', '7.6'), ('WOYME', '6.5')):
         assert t.count('\n%s\n' % name) == 1, name

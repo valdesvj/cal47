@@ -9,17 +9,6 @@ R↓
 STO R.03
 10.29
 R-CLR
-71
-STO 25
-KTYP 25
-10
-×
-59
--
-STO 25
-10
-+
-STO 26
 WSIZE#
 STO 28
 WSIZE 64
@@ -48,6 +37,7 @@ DO 01
       KEY? 14
     WHILE 02
     ENDDO 02
+    XEQ 90
     XEQ 04
     RCL 34
     X≠0?
@@ -73,7 +63,8 @@ LBL 04
 0
 STO 34
 RCL 14
-RCL- 25
+51
+-
 RCL 14
 62
 -
@@ -92,7 +83,8 @@ IF 02
   XEQ 40
 ENDIF 02
 RCL 14
-RCL- 26
+61
+-
 RCL 14
 64
 -
@@ -804,5 +796,26 @@ WHILE 13
 ENDDO 13
 0
 GRMOD
+RTN
+LBL 90
+71
+KTYP X
+12
+X=Y?
+IF 20
+  RCL 14
+  61
+  -
+  ENTER
+  x²
+  100
+  -
+  ×
+  X=0?
+  IF 21
+    10
+    STO- 14
+  ENDIF 21
+ENDIF 20
 RTN
 END

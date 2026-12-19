@@ -60,8 +60,10 @@ the same `KEY?` loop as the other keys). The view in use and WEEK#, when it is o
 | 0 or EXIT | end | end |
 
 **C47 and R47:** the arrows sit one row lower on the R47 (▲ 61, ▼ 71; on the C47 ▲ 51, ▼ 61). `KEY?` returns the
-key position, so CAL 47 takes the model from `KTYP` at the start: key code 71 is the shift key on a C47 (type 11)
-and ▼ on an R47 (type 12). ▲ = 10 × type − 59 goes to R25, ▼ = ▲ + 10 to R26. A C47 build offers only the C47 and
+key position, so after each key CAL 47 calls KEYC (LBL 90). KEYC takes the model from `KTYP` of key code 71 (the
+shift key on a C47, type 11; ▼ on an R47, type 12) and, on an R47, takes 10 off the codes 51, 61 and 71 (x = key − 61,
+x (x² − 100) = 0): ▲ and ▼ get the C47 codes and XEQ becomes 41, which CAL 47 does not use. KEYC uses the stack
+only (`KTYP X`), no register but the key in R14. A C47 build offers only the C47 and
 DM42 layouts and an R47 build only the R47 ones, and none of them moves the arrows, so the model is all it takes.
 
 ## First day of the week: the WOY rule

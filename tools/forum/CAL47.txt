@@ -19,7 +19,7 @@ The other keys:
   5         back to today
   1         week numbers on / off
   0 EXIT    the end
-C47 and R47: one file. The arrows are one row lower on the R47; CAL 47 finds the model at the start (KTYP).
+C47 and R47: one file. The arrows are one row lower on the R47; after each key the routine KEYC (KTYP) gives the R47 arrows the C47 codes.
 
 ---- What it changes on your calculator ----
 Your stack (X, Y, Z, T) is given back at the end. Registers R10-R38 are used and cleared at the end;
