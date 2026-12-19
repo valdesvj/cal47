@@ -1,6 +1,6 @@
 @ Index:   Calendar: one month or six, today in reverse video, week numbers, ISO / US / ME week rules
 @ Author:  Victor Valdes
-@ Version: 1.0.0
+@ Version: 2.0.0
 @ Source:  https://github.com/valdesvj/cal47
 @ Model:   R47 (the arrows at 61 / 71; for the C47: CAL47.p47u)
 @ Tested:  C47 simulators only: tests/test_cal47.py (Python simulator, 360 screens) and tests/test_cal47_fw.py
