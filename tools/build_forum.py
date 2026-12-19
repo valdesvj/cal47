@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""build_forum.py - the commented rejig sources (.p47u) of CAL47, for the forum and the PROGRAMS folder of a C47 /
+R47 (as Chess 47's and Almanac 47's tools/build_forum.py: '@' header lines, then the steps).
+
+  build/forum/CAL47.p47u      from CAL47.txt (the steps), for the C47
+  build/forum/CAL47_R47.p47u  the same with the R47's arrow key codes (61 / 71 for 51 / 61)
+
+After the '@' metadata comes the narrative of tools/forum/CAL47.txt (what the program does and how to use it, in
+plain words). The comments come from tools/forum/CAL47_notes.txt: a block of '@' lines before each label, the
+label's name after ';' on its LBL and on every XEQ / GTO to it, the register's meaning after ';' on each STO,
+STO+ and STO-, and the key's name on the key codes of the key loop. rejig compiles neither '@' lines nor what
+follows ';', so the comments take no memory: the .p47 is the same as the one of CAL47.txt. A line that starts with
+';' or '#' would become a REM step on the calculator: there are none.
+
+  python3 tools/build_forum.py && python3 tests/test_forum.py
+"""
+import os, re
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, 'build', 'forum')
+AUTHOR = 'Victor Valdes'
+VERSION = '1.0.0'
+SOURCE = 'https://github.com/valdesvj/cal47'
+COL = 32                                  # the column of the ';' comments
+ARROWS_C47 = '51\nSTO 25\n61\nSTO 26\n'
+ARROWS_R47 = '61\nSTO 25\n71\nSTO 26\n'
+
+HEAD = """@ Index:   Calendar: one month or six, today in reverse video, week numbers, ISO / US / ME week rules
+@ Author:  %(author)s
+@ Version: %(version)s
+@ Source:  %(source)s
+@ Model:   %(model)s
+@ Tested:  C47 simulators only: tests/test_cal47.py (Python simulator, 357 screens) and tests/test_cal47_fw.py
+@ Tested:  (t47, the c43 firmware simulator, 63 screens), pixel for pixel against python/calref.py, whose dates
+@ Tested:  match Python's calendar 1583-2600; not yet run on a calculator
+@ Input:   none: XEQ 'CAL' (or 'CALW' with week numbers), then the softkeys and keys
+@ Output:  the calendar; at the end your stack as before
+@
+"""
+
+
+def steps(model):
+    """The steps of CAL47.txt, with the R47's arrow codes for the R47."""
+    src = open(os.path.join(ROOT, 'CAL47.txt'), encoding='utf-8').read()
+    assert src.count(ARROWS_C47) == 1, 'the arrow codes at the start of LBL 01 have moved'
+    if model == 'R47':
+        src = src.replace(ARROWS_C47, ARROWS_R47)
+    return [s for s in src.split('\n') if s.strip()]
+
+
+def narrative():
+    lines = open(os.path.join(ROOT, 'tools', 'forum', 'CAL47.txt'), encoding='utf-8').read().rstrip('\n').split('\n')
+    return ['@ ' + ln if ln.strip() else '@' for ln in lines] + ['@']
+
+
+def notes():
+    """CAL47_notes.txt: {step: (name, [comment lines])}, {register: meaning}, {key code: key}."""
+    blocks, regs, keys, cur = {}, {}, {}, None
+    for ln in open(os.path.join(ROOT, 'tools', 'forum', 'CAL47_notes.txt'), encoding='utf-8'):
+        ln = ln.rstrip('\n')
+        if ln.startswith('## '):
+            head = ln[3:].strip()
+            if head in ('REGISTERS', 'KEYS'):
+                cur = head
+            else:
+                step, _, name = head.partition('|')
+                cur = step.strip()
+                blocks[cur] = (name.strip(), [])
+        elif ln.startswith('#') or cur is None:
+            continue
+        elif cur in ('REGISTERS', 'KEYS'):
+            if ln.strip():
+                k, _, v = ln.partition(' ')
+                (regs if cur == 'REGISTERS' else keys)[k] = v.strip()
+        else:
+            blocks[cur][1].append(ln)
+    for k in blocks:                                           # no blank lines at the end of a block
+        while blocks[k][1] and not blocks[k][1][-1].strip():
+            blocks[k][1].pop()
+    return blocks, regs, keys
+
+
+def build(model):
+    plain = steps(model)
+    blocks, regs, keys = notes()
+    labels = [s for s in plain if s.startswith('LBL ')]
+    missing = [s for s in labels if s not in blocks]
+    unused = [s for s in blocks if s not in labels]
+    if missing or unused:
+        raise SystemExit('CAL47_notes.txt: no block for %s; no such label: %s' % (missing, unused))
+    names = {s[4:]: blocks[s][0] for s in labels}                  # '01' -> ':START:'
+    out = [(HEAD % dict(author=AUTHOR, version=VERSION, source=SOURCE,
+                        model='C47 (for the R47: CAL47_R47.p47u)' if model == 'C47' else
+                        'R47 (the arrows at 61 / 71; for the C47: CAL47.p47u)')).rstrip('\n')]
+    out += narrative()
+    out += ['@ ---- Technical notes ----',
+            '@ The registers are named after ";" on each STO, the labels on each LBL, XEQ and GTO.', '@', '']
+    for k, step in enumerate(plain):
+        if ';' in step or step.lstrip().startswith(('#', '@')):
+            raise SystemExit('step %d: %r would not survive rejig' % (k + 1, step))
+        if step in blocks and blocks[step][1]:
+            if out[-1] != '':
+                out.append('@')
+            out += ['@ ' + c if c.strip() else '@' for c in blocks[step][1]]
+        note = ''
+        m = re.fullmatch(r'(LBL|XEQ|GTO) (\d\d|"[^"]+")', step)
+        if m and m.group(2).strip('"') in names or (m and m.group(2) in names):
+            nm = names.get(m.group(2), names.get(m.group(2).strip('"')))
+            note = nm if m.group(1) == 'LBL' else '-> ' + nm
+        m = re.fullmatch(r'STO[+-]? (\d\d)', step)
+        if m and m.group(1) in regs:
+            note = 'R%s %s' % (m.group(1), regs[m.group(1)])
+        if k and plain[k - 1] == 'RCL 19' and step in keys:
+            note = 'key code: ' + keys[step]
+        if step in ('51', '61', '71') and k + 1 < len(plain) and plain[k + 1] in ('STO 25', 'STO 26'):
+            note = '%s key code (%s)' % ('UP' if plain[k + 1] == 'STO 25' else 'DOWN', model)
+        out.append((step.ljust(COL) + '; ' + note if len(step) < COL else step + '  ; ' + note) if note else step)
+    os.makedirs(OUT, exist_ok=True)
+    name = 'CAL47' if model == 'C47' else 'CAL47_R47'
+    with open(os.path.join(OUT, name + '.p47u'), 'w', encoding='utf-8') as fh:
+        fh.write('\n'.join(out).rstrip('\n') + '\n')
+    ncom = sum(1 for ln in out if ln.startswith('@ ') or re.search(r'\s; ', ln))
+    print('build/forum/%s.p47u  %d steps, %d comment lines, version %s' % (name, len(plain), ncom, VERSION))
+
+
+if __name__ == '__main__':
+    build('C47')
+    build('R47')

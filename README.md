@@ -22,6 +22,8 @@ calculator is set, and a softkey changes the rule from inside CAL.
 - C47 / R47 firmware **00.109.05.00a0.ALPHA (5 Oct 2026) or later** (ATEXT, GRFNT), as Almanac 47 v2.x.
   Checked against the c43 source of master, 7 Dec 2026 (after 00.109.05.00b2).
 - Load: `CAL47.txt` → `.p47` with rejig (`--ops=r47`), then READP. Two global labels: `CAL` and `CALW`.
+- Or the commented sources for the forum and the calculator's PROGRAMS folder: `build/forum/CAL47.p47u` (C47)
+  and `build/forum/CAL47_R47.p47u` (R47). See [Forum files](#forum-files-p47u).
 
 ## Softkeys
 
@@ -147,6 +149,7 @@ python3 tests/test_calref.py   # JDN, Y/M/D, weekday, ISO weeks against Python's
 python3 tests/test_cal47.py    # CAL47.txt in Almanac 47's c47sim (~/opt/almanac47): 357 screens, pixel for pixel
 python3 tests/test_cal47.py --png docs
 python3 tests/test_cal47_fw.py ~/opt/c43/t47 /tmp/calfw   # the real firmware (t47 from c43): 63 screens
+python3 tests/test_forum.py    # build/forum/*.p47u: the same steps, and with rejig the same .p47
 ```
 
 `test_cal47.py` runs the program with ISO, US and ME rules through keys (months across years, year jumps, today,
@@ -159,7 +162,29 @@ registers, GRFNT and GRMOD come back and that the rule is left as chosen. c47sim
 compares every screen (SNAP) with the same Python drawing. t47 can't press keys while a program runs, so in that
 copy the key wait is replaced by SNAP and a key read from registers; everything else is the real firmware.
 
+## Forum files (.p47u)
+
+`python3 tools/build_forum.py` writes `build/forum/CAL47.p47u` and `build/forum/CAL47_R47.p47u`: the program with
+its comments, for the forum and the PROGRAMS folder of a C47 / R47 (as Chess 47 and Almanac 47). The header gives
+the index, author, version, source and how it was tested, then what the program does and how to use it
+(`tools/forum/CAL47.txt`). Among the steps, a comment block stands before each label, and after `;` the label's
+name, each register's meaning and each key code's key (`tools/forum/CAL47_notes.txt`). rejig compiles neither the
+`@` lines nor what follows `;`, so the comments take no memory: both files give the same .p47 as `CAL47.txt`
+(checked by `tests/test_forum.py`). The R47 file differs only in the arrow key codes (61 / 71).
+
 ## Not done (yet)
 
 - `cal -y`: twelve months don't fit at a readable size (`python/year_mock.py`), so CAL has the 6-month view
   instead. Master's GRFNT 30–41 (numeric fonts) could make a bigger single month.
+
+## Author
+
+By Victor Valdes (valdes.vj@gmail.com),
+
+Thank you to the C43/C47 firmware developers and SwissMicros, and to @tangent for rejig. Written with the help of AI.
+See `AI_ASSISTANCE.md` for the responsible-use statement.
+
+## License
+
+Published under the [GNU General Public License v3.0](LICENSE). Free to use, modify, and share for the calculator
+community.
