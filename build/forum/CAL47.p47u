@@ -1,10 +1,10 @@
 @ Index:   Calendar: one month or six, today in reverse video, week numbers, ISO / US / ME week rules
 @ Author:  Victor Valdes
-@ Version: 2.0.0
+@ Version: 2.1.0
 @ Source:  https://github.com/valdesvj/cal47
 @ Model:   C47 (for the R47: CAL47_R47.p47u)
 @ Tested:  C47 simulators only: tests/test_cal47.py (Python simulator, 360 screens) and tests/test_cal47_fw.py
-@ Tested:  (t47, the c43 firmware simulator, 63 screens), pixel for pixel against python/calref.py, whose dates
+@ Tested:  (t47 from c43 master of 19 Dec 2026, 108 screens), pixel for pixel against python/calref.py, whose dates
 @ Tested:  match Python's calendar 1583-2600; not yet run on a calculator
 @ Input:   none: XEQ 'CAL47', then the softkeys and keys
 @ Output:  the calendar; at the end your stack as before
@@ -41,12 +41,12 @@
 @ One program, CAL47, with one global label: CAL47. Every routine inside is a local label (LBL 04-80), called
 @ with XEQ. It is written with the C47's structured commands (IF ELSE ENDIF, DO WHILE ENDDO, REPEAT UNTIL), so
 @ there is no GTO; the listing below is indented by structure.
-@ All dates come from the firmware: Date→ⅅ, ⅅ→J, J→ⅅℸ, DAY, MONTH, YEAR, WDAY and the week rule commands WOY#,
-@ WOYISO, WOYUS and WOYME. A month is kept as the Julian day number of its 1st, so your date format (YMD, DMY,
-@ MDY) does not matter, and the calendar follows your Julian / Gregorian setting. Only the week numbers are
-@ computed by the program (the firmware's WOY is wrong in some years under the ISO and ME rules until c43 merge
-@ request !2139).
-@ It also uses ATEXT and GRFNT (firmware 00.109.05 or later), AGRAPH and KEY?.
+@ All dates come from the firmware: Date→ⅅ, ⅅ→J, J→ⅅℸ, DAY, MONTH, YEAR, WDAY, the week number WOY and the week
+@ rule commands WOY#, WOYISO, WOYUS and WOYME. A month is kept as the Julian day number of its 1st, so your date
+@ format (YMD, DMY, MDY) does not matter, and the calendar follows your Julian / Gregorian setting.
+@ It needs a firmware built from c43 master of 19 Dec 2026 or later, which has the WOY fix (c43 merge request
+@ !2139). On older firmware it runs, but the week numbers are wrong in some years under the ISO and ME rules.
+@ It also uses ATEXT and GRFNT, AGRAPH and KEY?.
 @
 @ ---- Technical notes ----
 @ The registers are named after ";" on each STO, the labels on each LBL, XEQ and GTO.
@@ -55,7 +55,7 @@
 @ ---- CAL47: the calendar ----
 @ The only global label. Written with the C47's structured commands (IF ELSE ENDIF, DO WHILE ENDDO, REPEAT
 @ UNTIL): there is no GTO. All dates come from the firmware: Date→ⅅ (today), ⅅ→J and J→ⅅℸ (Julian day number
-@ and date), DAY, MONTH, YEAR, WDAY, and the week rule WOY#. A month is kept as the JDN of its 1st, so the
+@ and date), DAY, MONTH, YEAR, WDAY, the week number WOY and the week rule WOY#. A month is kept as the JDN of its 1st, so the
 @ calculator's date format (YMD, DMY, MDY) never matters.
 @ X, Y, Z and T go to the local registers R.00-R.03 and come back at the end, so your stack is kept.
 LBL "CAL47"                     ; CAL47
@@ -335,19 +335,12 @@ XEQ 26                          ; -> :READRULE:
 XEQ 41                          ; -> :REDRAW:
 RTN
 @
-@ ---- The week rule: WOY# = first day + decision day / 10 (ISO 1.4, US 7.6, ME 6.5) ----
-@ R17 = first day of the week (1 Monday .. 7 Sunday, as WDAY), R18 = decision day: week 1 is the first week that
-@ has this day in January (ISO: Thursday; US: Saturday and ME: Friday, the week of January 1st).
+@ ---- The first day of the week: IP of WOY# (first day + decision day / 10: ISO 1.4, US 7.6, ME 6.5) ----
+@ R17 = 1 Monday .. 7 Sunday, as WDAY. The decision day is the firmware's business: WOY uses it.
 LBL 26                          ; :READRULE:
 WOY#
-STO 18                          ; R18 decision day of week 1 (ISO 4 Thu, US 6 Sat, ME 5 Fri)
 IP
 STO 17                          ; R17 first day of the week (1 Mon .. 7 Sun)
-RCL 18
-FP
-10
-×
-STO 18                          ; R18 decision day of week 1 (ISO 4 Thu, US 6 Sat, ME 5 Fri)
 RTN
 @
 @ ---- The JDN of the 1st of the month X months after the one shown ----
@@ -402,48 +395,6 @@ RCL- 20
 STO 21                          ; R21 days in the month being drawn
 1
 STO- 20                         ; R20 day 0 of the month being drawn (JDN of its 1st - 1)
-RTN
-@
-@ ---- The week number of the row whose last day is in X ----
-@ The row's decision day (R32) is in the week's year; week n = IP((decision day - January 1st) / 7) + 1. January
-@ 1st of that year: from the 15th of the decision day's month go back IP(30.44 x (month - 1)) days, which lands
-@ in mid-January, then LBL 22. Computed here because the firmware's WOY is wrong in some years under ISO and ME
-@ (c43 issue #678).
-LBL 25                          ; :WEEKNO:
-6
--
-RCL 18
-RCL- 17
-7
-MOD
-+
-STO 32                          ; R32 the row's decision day (LBL 25)
-J→ⅅℸ
-DROP
-STO 30                          ; R30 a date (scratch)
-MONTH
-1
--
-30.44
-×
-IP
-RCL 32
-X<>Y
--
-RCL 30
-DAY
--
-15
-+
-XEQ 22                          ; -> :FIRST:
-RCL 32
-X<>Y
--
-7
-÷
-IP
-1
-+
 RTN
 @
 @ ---- The month view: name, year, weekday header, days, week numbers ----
@@ -562,7 +513,9 @@ WHILE 04
 ENDDO 04
 @
 @ ---- The week column: one number for each row used (rows = IP((column of the 1st + days + 6) / 7)) ----
-@ LBL 25 gets the last day of each row: day 0 + 7 x row - column of the 1st.
+@ The last day of each row (day 0 + 7 x row - column of the 1st) as a date (J→ⅅℸ), then the firmware's WOY gives
+@ its week number by the calculator's rule. WOY needs a firmware with the fix of c43 merge request !2139 (merged
+@ 19 Dec 2026): before it, some years under ISO and ME got wrong week numbers (c43 issue #678).
 RCL 13
 X≠0?
 IF 17
@@ -580,7 +533,9 @@ IF 17
     ×
     RCL+ 20
     RCL- 22
-    XEQ 25                      ; -> :WEEKNO:
+    J→ⅅℸ
+    DROP
+    WOY
     STO 33                      ; R33 cell number; a week number; the menu line pattern
     90
     +

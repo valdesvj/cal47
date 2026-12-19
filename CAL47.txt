@@ -223,14 +223,8 @@ XEQ 41
 RTN
 LBL 26
 WOY#
-STO 18
 IP
 STO 17
-RCL 18
-FP
-10
-×
-STO 18
 RTN
 LBL 23
 30.44
@@ -273,42 +267,6 @@ RCL- 20
 STO 21
 1
 STO- 20
-RTN
-LBL 25
-6
--
-RCL 18
-RCL- 17
-7
-MOD
-+
-STO 32
-J→ⅅℸ
-DROP
-STO 30
-MONTH
-1
--
-30.44
-×
-IP
-RCL 32
-X<>Y
--
-RCL 30
-DAY
--
-15
-+
-XEQ 22
-RCL 32
-X<>Y
--
-7
-÷
-IP
-1
-+
 RTN
 LBL 30
 CLLCD
@@ -432,7 +390,9 @@ IF 17
     ×
     RCL+ 20
     RCL- 22
-    XEQ 25
+    J→ⅅℸ
+    DROP
+    WOY
     STO 33
     90
     +

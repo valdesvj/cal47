@@ -25,9 +25,24 @@ lst = os.path.join(out, 'CALFW.txt')
 open(lst, 'w', encoding='utf-8').write(src)
 N.p47(lst)
 
-keys = [T.F2, T.DN, T.DN, T.UP, T.K8, T.K2, T.K2, T.K5, T.F3, T.F4, T.UP, T.F1, T.F4, T.F3, T.DN, T.F2,
-        T.K6, T.F5, T.F4, T.F1, T.F6]
 d = datetime.date.today(); today = jdn(d.year, d.month, d.day)
+
+
+def goto(fr, to):
+    """The keys from month fr to month to (y, m) in the month view: 8 / 2 for years, UP / DOWN for months."""
+    n = (to[0] * 12 + to[1]) - (fr[0] * 12 + fr[1])
+    yrs = int(round(n / 12)); mos = n - 12 * yrs                    # the fewest keys: R50-R97 hold them
+    return [T.K2 if yrs > 0 else T.K8] * abs(yrs) + [T.DN if mos > 0 else T.UP] * abs(mos)
+
+
+# the softkeys and views, then the week numbers in the years the firmware's WOY had wrong before c43 !2139:
+# January 2023 (ISO: a year starting on a Sunday), January 2022 and December 2027 / January 2028 (ME: years
+# starting on a Saturday), from today's month with WEEK# on
+keys = [T.F2, T.DN, T.DN, T.UP, T.K8, T.K2, T.K2, T.K5, T.F3, T.F4, T.UP, T.F1, T.F4, T.F3, T.DN, T.F2,
+        T.K6, T.F5, T.F4, T.F1]
+keys += [T.F3] + goto((d.year, d.month), (2023, 1)) + goto((2023, 1), (2022, 1)) + goto((2022, 1), (2027, 12))
+keys += goto((2027, 12), (2028, 1)) + [T.F6]
+assert len(keys) <= 48, len(keys)
 n = 0
 for rule, lab in ((1.4, 'RI'), (7.6, 'RU'), (6.5, 'RM')):
     run = os.path.join(out, lab); shutil.rmtree(run, ignore_errors=True); os.makedirs(run)

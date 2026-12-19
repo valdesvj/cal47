@@ -2,7 +2,9 @@
 Commands c47sim does not model are swapped before the run: →REAL (no-op: c47sim numbers are reals),
 WSIZE# (64), WSIZE IND 28 (WSIZE 64), WDAY (ⅅ→J 7 MOD 1 +: the firmware's julianDayToDayOfWeek), and the week
 rule: the calculator's setting is modelled by R99, so WOY# becomes RCL 99 and WOYISO / WOYUS / WOYME store
-1.4 / 7.6 / 6.5 in it. The listing's indentation is taken away first.
+1.4 / 7.6 / 6.5 in it. WOY (the week number of the date in X, by the calculator's rule) becomes XEQ "WY", a
+routine appended here that counts the weeks from R99 as the fixed firmware does (c43 !2139); the firmware test
+runs the real WOY. The listing's indentation is taken away first.
 Usage: python3 tests/test_cal47.py [--png DIR]"""
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -17,12 +19,76 @@ UP, DN, K4, K6, K8, K2, K5, K1, K0 = 51, 61, 62, 64, 53, 73, 63, 72, 82
 F1, F2, F3, F4, F5, F6 = 11, 12, 13, 14, 15, 16          # the softkeys: MONTH, 6 MON, WEEK#, rule, TODAY, END
 RULE_NEXT = {1.4: 7.6, 7.6: 6.5, 6.5: 1.4}               # the rule key: ISO -> US -> ME -> ISO
 
+# WOY for c47sim: the week's decision day (R99: first day + decision day / 10), then weeks from its January 1st
+WOY_SIM = """LBL "WY"
+ⅅ→J
+STO 92
+7
+MOD
+1
++
+RCL 99
+IP
+-
+7
+MOD
+RCL 92
+X<>Y
+-
+RCL 99
+FP
+10
+×
+RCL 99
+IP
+-
+7
+MOD
++
+STO 93
+J→ⅅℸ
+DROP
+STO 94
+MONTH
+1
+-
+30.44
+×
+IP
+RCL 93
+X<>Y
+-
+RCL 94
+DAY
+-
+15
++
+ENTER
+J→ⅅℸ
+DROP
+DAY
+-
+1
++
+RCL 93
+X<>Y
+-
+7
+÷
+IP
+1
++
+RTN
+"""
+
 def program():
     t = '\n'.join(l.strip() for l in SRC.split('\n'))
     t = t.replace('\n→REAL\n', '\n').replace('\nWDAY\n', '\nⅅ→J\n7\nMOD\n1\n+\n').replace('\nWOY#\n', '\nRCL 99\n')
     for name, v in (('WOYISO', '1.4'), ('WOYUS', '7.6'), ('WOYME', '6.5')):
         assert t.count('\n%s\n' % name) == 1, name
         t = t.replace('\n%s\n' % name, '\n%s\nSTO 99\nDROP\n' % v)
+    assert t.count('\nWOY\n') == 1 and t.endswith('\nEND\n')
+    t = t.replace('\nWOY\n', '\nXEQ "WY"\n')[:-4] + WOY_SIM + 'END\n'
     return t.replace('\nWSIZE#\n', '\n64\n').replace('\nWSIZE IND 28\n', '\nWSIZE 64\n')
 
 def run(label, today, rule, keys):

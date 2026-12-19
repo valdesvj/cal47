@@ -20,7 +20,7 @@ import os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'build', 'forum')
 AUTHOR = 'Victor Valdes'
-VERSION = '2.0.0'
+VERSION = '2.1.0'
 SOURCE = 'https://github.com/valdesvj/cal47'
 COL = 32                                  # the column of the ';' comments
 ARROWS_C47 = '51\nSTO 25\n61\nSTO 26\n'
@@ -32,7 +32,7 @@ HEAD = """@ Index:   Calendar: one month or six, today in reverse video, week nu
 @ Source:  %(source)s
 @ Model:   %(model)s
 @ Tested:  C47 simulators only: tests/test_cal47.py (Python simulator, 360 screens) and tests/test_cal47_fw.py
-@ Tested:  (t47, the c43 firmware simulator, 63 screens), pixel for pixel against python/calref.py, whose dates
+@ Tested:  (t47 from c43 master of 19 Dec 2026, 108 screens), pixel for pixel against python/calref.py, whose dates
 @ Tested:  match Python's calendar 1583-2600; not yet run on a calculator
 @ Input:   none: XEQ 'CAL47', then the softkeys and keys
 @ Output:  the calendar; at the end your stack as before

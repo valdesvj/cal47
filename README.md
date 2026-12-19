@@ -19,8 +19,10 @@ calculator is set, and a softkey changes the rule from inside CAL 47.
 
 ## Needs
 
-- C47 / R47 firmware **00.109.05.00a0.ALPHA (5 Oct 2026) or later** (ATEXT, GRFNT), as Almanac 47 v2.x.
-  Checked against the c43 source of master, 7 Dec 2026 (after 00.109.05.00b2).
+- C47 / R47 firmware **built from c43 master of 19 Dec 2026 or later**: it has the WOY fix (merge request !2139,
+  see [Week numbers](#week-numbers-the-firmwares-woy)). Older firmware (00.109.05, with ATEXT and GRFNT) runs
+  CAL 47 too, but its week numbers are wrong in some years under ISO and ME.
+  Checked against the c43 source of master, 19 Dec 2026 (merge 085db4e78).
 - Load: `CAL47.txt` → `.p47` with rejig (`--ops=r47`, with the STRUCT commands), then READP. One global label:
   `CAL47`. It starts in the month view with the week numbers off; WEEK# (or 1) turns them on.
 - Or the commented sources for the forum and the calculator's PROGRAMS folder: `build/forum/CAL47.p47u` (C47)
@@ -65,10 +67,13 @@ The firmware has no separate first-day-of-week flag. The first day comes with th
 date settings: **WOY_(ISO)** (Monday; week 1 holds the first Thursday, the default), **WOY_(US)** (Sunday; week 1
 holds 1 January) or **WOY_(ME)** (Saturday; week 1 holds 1 January). `WOY#` returns the rule as
 `first day + decision day / 10` with 1 = Monday … 7 = Sunday: ISO 1.4, US 7.6, ME 6.5. CAL 47 reads it when it
-starts and after the rule softkey (`LBL 26`): the column order comes from the integer part, and the week numbers
-follow the whole rule.
+starts and after the rule softkey (`LBL 26`): the column order comes from the integer part. The week numbers
+come from the firmware's `WOY`, which follows the whole rule.
 
-## Week numbers: CAL 47 computes them itself
+## Week numbers: the firmware's WOY
+
+The week column shows `WOY` of each row's last day (`J→ⅅℸ DROP WOY`). Until 19 Dec 2026 CAL 47 computed the
+weeks itself, because of this bug, now fixed in c43 master:
 
 The firmware's `WOY` (getWeekOfYear in dateTime.c) gives wrong week numbers for whole years under the ISO and ME
 rules. Under ISO it is wrong in years that start on a Sunday: in 2023 it gives week 2 for 2–7 January (ISO: week 1).
@@ -90,9 +95,8 @@ instead of counting from the first day of the week:
   first week is skipped although its Friday is 7 January.
 - US (Sunday to Saturday, decision day Saturday 6): `6 < dow` is never true, which happens to be right for US.
 
-So CAL 47 computes the weeks from the rule (`LBL 25`, on the firmware's date functions). This two-line change to
-getWeekOfYear compares both days as offsets from the first day of the week. It agrees with CAL 47 for all three
-rules over those 400 years (`python/calref.py`):
+The fix, a two-line change to getWeekOfYear, compares both days as offsets from the first day of the week. It
+agrees with `python/calref.py` for all three rules over those 400 years:
 
 ```diff
 -  int32_t dow = modulo((int32_t)julianDayToDayOfWeek(&j1), 7);
@@ -105,8 +109,10 @@ The next line, `modulo((int32_t)(dow - firstDayOfWeek), 7)`, gives the same resu
 stays as it is. Test cases: 2023-01-02 under ISO (week 1, master gives 2) and 2022-01-01 under ME (week 1, master
 gives 0).
 
-Reported as [c43 issue #678](https://gitlab.com/rpncalculators/c43/-/work_items/678); the fix is in
-[c43 merge request !2139](https://gitlab.com/rpncalculators/c43/-/merge_requests/2139) (open, 19 Dec 2026).
+Reported as [c43 issue #678](https://gitlab.com/rpncalculators/c43/-/work_items/678); fixed by
+[c43 merge request !2139](https://gitlab.com/rpncalculators/c43/-/merge_requests/2139), merged into master on
+19 Dec 2026. `tests/test_cal47_fw.py` shows the weeks of January 2022, January 2023 and December 2027 /
+January 2028 in t47 under each rule: they match with master, and the t47 from before the fix fails them.
 
 ## How it works
 
@@ -116,12 +122,13 @@ Reported as [c43 issue #678](https://gitlab.com/rpncalculators/c43/-/work_items/
   loops are `DO … DSE nn WHILE ENDDO`. `CAL47.txt` is indented by structure and carries the partner numbers
   (`IF 01`) that VALID would give; Almanac 47's `tools/c47struct.py` checks and numbers it.
 - **The firmware's date functions.** Today: `Date→ⅅ ⅅ→J →REAL`. A month is kept as the JDN of its 1st (R11).
-  From a JDN, `J→ⅅℸ` gives the date, then `DAY`, `MONTH`, `YEAR` and `WDAY` (1 = Monday) read it. Nothing is built
+  From a JDN, `J→ⅅℸ` gives the date, then `DAY`, `MONTH`, `YEAR`, `WDAY` (1 = Monday) and `WOY` read it. Nothing is built
   from a year, month and day, so the calculator's date format (YMD, DMY, MDY) never matters.
   - The 1st of a JDN's month: JDN − DAY + 1 (`LBL 22`).
   - k months from the month shown: the 1st + 15 + IP(30.44 k) is in the middle of the month wanted, then its 1st
     (`LBL 23`). Checked for every month from 1583 to 2600, k from −12 to 12.
   - Days in the month: the 1st of (1st + 31) − the 1st. Column of the 1st: (WDAY − first day) mod 7 (`LBL 70`).
+  - Week numbers: `WOY` of the date of each row's last day.
   - The calendar follows the calculator's Julian / Gregorian setting, as its date functions do (Gregorian from
     15 October 1582 unless you chose 1752). The tests cover 1583 onwards.
 - Six rows (as `cal`), pitch 24 px, columns 40 px. GRFNT 20: digits and the space are 8 px wide, so `" 7"` and
@@ -148,7 +155,7 @@ Reported as [c43 issue #678](https://gitlab.com/rpncalculators/c43/-/work_items/
 
 - **The softkeys inside a running program**: F1–F6 should reach `KEY?` as key codes 11–16 (input.c lists them as
   the softkeys), but only the calculator can show that a press during `PAUSE` comes through.
-- **The STRUCT commands**, **`J→ⅅℸ`**, **`DAY` / `MONTH` / `YEAR` / `WDAY`**, **`WOY#`**, **`WOYISO` / `WOYUS` /
+- **The STRUCT commands**, **`J→ⅅℸ`**, **`DAY` / `MONTH` / `YEAR` / `WDAY` / `WOY`**, **`WOY#`**, **`WOYISO` / `WOYUS` /
   `WOYME`**, **`WSIZE#`**, **`WSIZE IND 28`**: they run in the firmware
   simulator (`tests/test_cal47_fw.py`), but no Victor program has run them yet on a C47. If `WSIZE IND` is
   refused, replace it with `WSIZE 64`, as Almanac 47 does.
@@ -162,7 +169,7 @@ DSE) already runs in Almanac 47, Elements 47 or Chess 47.
 python3 tests/test_calref.py   # JDN, Y/M/D, weekday, ISO weeks against Python's datetime, 1583-2600
 python3 tests/test_cal47.py    # CAL47.txt in Almanac 47's c47sim (~/opt/almanac47): 360 screens, pixel for pixel
 python3 tests/test_cal47.py --png docs
-python3 tests/test_cal47_fw.py ~/opt/c43/t47 /tmp/calfw   # the real firmware (t47 from c43): 63 screens
+python3 tests/test_cal47_fw.py PATH/t47 /tmp/calfw   # the real firmware (t47 from c43 master, 19 Dec 2026 on): 108 screens
 python3 tests/test_forum.py    # build/forum/*.p47u: the same steps, and with rejig the same .p47
 ```
 
@@ -170,8 +177,9 @@ python3 tests/test_forum.py    # build/forum/*.p47u: the same steps, and with re
 weeks on/off, the softkeys, the 6-month view and its scrolling, the rule key) and checks every cell, the header,
 the week column, the highlight, the 6-month view and the menu pixel for pixel. It also checks that the stack,
 registers, GRFNT and GRMOD come back and that the rule is left as chosen. c47sim doesn't model `WOY#`, the
-`WOY` rule commands, `WDAY`, `WSIZE#` or `WSIZE IND`, so the test swaps those: R99 stands for the calculator's
-rule, and `WDAY` becomes `ⅅ→J 7 MOD 1 +` (the firmware's own formula). The firmware test runs the real ones.
+`WOY` rule commands, `WOY`, `WDAY`, `WSIZE#` or `WSIZE IND`, so the test swaps those: R99 stands for the
+calculator's rule, `WDAY` becomes `ⅅ→J 7 MOD 1 +` (the firmware's own formula), and `WOY` a routine that counts
+the weeks as the fixed firmware does. The firmware test runs the real ones.
 
 `test_cal47_fw.py` compiles a copy with rejig and runs it in t47, the c43 firmware simulator, under each rule, then
 compares every screen (SNAP) with the same Python drawing. t47 can't press keys while a program runs, so in that

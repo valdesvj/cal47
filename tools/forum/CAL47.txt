@@ -30,9 +30,9 @@ is given back. The week rule changes only if you press the rule key.
 One program, CAL47, with one global label: CAL47. Every routine inside is a local label (LBL 04-80), called
 with XEQ. It is written with the C47's structured commands (IF ELSE ENDIF, DO WHILE ENDDO, REPEAT UNTIL), so
 there is no GTO; the listing below is indented by structure.
-All dates come from the firmware: Date→ⅅ, ⅅ→J, J→ⅅℸ, DAY, MONTH, YEAR, WDAY and the week rule commands WOY#,
-WOYISO, WOYUS and WOYME. A month is kept as the Julian day number of its 1st, so your date format (YMD, DMY,
-MDY) does not matter, and the calendar follows your Julian / Gregorian setting. Only the week numbers are
-computed by the program (the firmware's WOY is wrong in some years under the ISO and ME rules until c43 merge
-request !2139).
-It also uses ATEXT and GRFNT (firmware 00.109.05 or later), AGRAPH and KEY?.
+All dates come from the firmware: Date→ⅅ, ⅅ→J, J→ⅅℸ, DAY, MONTH, YEAR, WDAY, the week number WOY and the week
+rule commands WOY#, WOYISO, WOYUS and WOYME. A month is kept as the Julian day number of its 1st, so your date
+format (YMD, DMY, MDY) does not matter, and the calendar follows your Julian / Gregorian setting.
+It needs a firmware built from c43 master of 19 Dec 2026 or later, which has the WOY fix (c43 merge request
+!2139). On older firmware it runs, but the week numbers are wrong in some years under the ISO and ME rules.
+It also uses ATEXT and GRFNT, AGRAPH and KEY?.

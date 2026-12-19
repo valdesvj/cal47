@@ -14,7 +14,6 @@
 15 month (1-12) of the month being drawn
 16 year of the month being drawn
 17 first day of the week (1 Mon .. 7 Sun)
-18 decision day of week 1 (ISO 4 Thu, US 6 Sat, ME 5 Fri)
 19 counter while drawing a box
 20 day 0 of the month being drawn (JDN of its 1st - 1)
 21 days in the month being drawn
@@ -28,7 +27,6 @@
 29 text being built
 30 a date (scratch)
 31 x where the next text goes
-32 the row's decision day (LBL 25)
 33 cell number; a week number; the menu line pattern
 34 what the key did: 0 nothing, 1 draw again, 2 END
 35 6 MON: block 0-5
@@ -58,7 +56,7 @@
 ---- CAL47: the calendar ----
 The only global label. Written with the C47's structured commands (IF ELSE ENDIF, DO WHILE ENDDO, REPEAT
 UNTIL): there is no GTO. All dates come from the firmware: Date→ⅅ (today), ⅅ→J and J→ⅅℸ (Julian day number
-and date), DAY, MONTH, YEAR, WDAY, and the week rule WOY#. A month is kept as the JDN of its 1st, so the
+and date), DAY, MONTH, YEAR, WDAY, the week number WOY and the week rule WOY#. A month is kept as the JDN of its 1st, so the
 calculator's date format (YMD, DMY, MDY) never matters.
 X, Y, Z and T go to the local registers R.00-R.03 and come back at the end, so your stack is kept.
 
@@ -137,9 +135,8 @@ It sets the calculator's own rule (WOYUS, WOYME, WOYISO), reads it again (LBL 26
 look at R17 as it was, so only one of them changes the rule.
 
 ## LBL 26 | :READRULE:
----- The week rule: WOY# = first day + decision day / 10 (ISO 1.4, US 7.6, ME 6.5) ----
-R17 = first day of the week (1 Monday .. 7 Sunday, as WDAY), R18 = decision day: week 1 is the first week that
-has this day in January (ISO: Thursday; US: Saturday and ME: Friday, the week of January 1st).
+---- The first day of the week: IP of WOY# (first day + decision day / 10: ISO 1.4, US 7.6, ME 6.5) ----
+R17 = 1 Monday .. 7 Sunday, as WDAY. The decision day is the firmware's business: WOY uses it.
 
 ## LBL 23 | :MONTH+K:
 ---- The JDN of the 1st of the month X months after the one shown ----
@@ -156,13 +153,6 @@ R20 = its day 0 (the 1st - 1), R21 = its length (the 1st of the next month - its
 always in the next month), R22 = the column of its 1st (WDAY - first day of the week, mod 7), R15 = month,
 R16 = year (MONTH, YEAR of the date of its 1st).
 
-## LBL 25 | :WEEKNO:
----- The week number of the row whose last day is in X ----
-The row's decision day (R32) is in the week's year; week n = IP((decision day - January 1st) / 7) + 1. January
-1st of that year: from the 15th of the decision day's month go back IP(30.44 x (month - 1)) days, which lands
-in mid-January, then LBL 22. Computed here because the firmware's WOY is wrong in some years under ISO and ME
-(c43 issue #678).
-
 ## LBL 30 | :MONTHVIEW:
 ---- The month view: name, year, weekday header, days, week numbers ----
 GRFNT 20. Columns 40 px from x = R24 (60, or 80 with the week column), rows 24 px from row 162. The month
@@ -178,7 +168,9 @@ Cell R33 = day + column of the 1st - 1: column = cell mod 7, row = IP(cell / 7).
 
 ## LBL 30 > RCL 13 #3 |
 ---- The week column: one number for each row used (rows = IP((column of the 1st + days + 6) / 7)) ----
-LBL 25 gets the last day of each row: day 0 + 7 x row - column of the 1st.
+The last day of each row (day 0 + 7 x row - column of the 1st) as a date (J→ⅅℸ), then the firmware's WOY gives
+its week number by the calculator's rule. WOY needs a firmware with the fix of c43 merge request !2139 (merged
+19 Dec 2026): before it, some years under ISO and ME got wrong week numbers (c43 issue #678).
 
 ## LBL 35 | :TODAYBOX:
 ---- Today in the month view: a 24 x 18 box XOR'd over the digits (AGRAPH, GRMOD 3) ----
