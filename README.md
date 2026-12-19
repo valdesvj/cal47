@@ -45,20 +45,38 @@ starts: the column order comes from the integer part, and the week numbers of `C
 
 The firmware's `WOY` (getWeekOfYear in dateTime.c) gives wrong week numbers for whole years under the ISO and ME
 rules. Under ISO it is wrong in years that start on a Sunday: in 2023 it gives week 2 for 2–7 January (ISO: week 1).
-Over 1800–2200 it is wrong on 21,112 days for ISO and 20,384 for ME, and never for US. The cause is
-`dow = modulo(julianDayToDayOfWeek(&j1), 7)`, which turns Sunday (7) into 0. So CAL computes the weeks from the
-rule (`LBL 25`). This change to getWeekOfYear agrees with CAL for all three rules over those 400 years
-(`python/calref.py`):
+Under ME it is wrong in years that start on a Saturday: in 2022 it gives week 0 for 1–7 January (ME: week 1).
+Over 1800–2200 it is wrong on 21,112 days for ISO and 20,384 for ME, and never for US. The cause is the test that
+decides whether the week holding 1 January is week 1:
 
 ```c
-// after decomposeJulianDay / composeJulianDay give j1 = 1 January of the right year:
-real34_t r1;                                  // the year's first reference day (the first fwyd weekday)
-uInt32ToReal34(modulo((int32_t)firstWeekOfYearDay - (int32_t)julianDayToDayOfWeek(&j1), 7), &dsow);
-real34Add(&j1, &dsow, &r1);
-real34Subtract(&rdow, &r1, &woy);            // then / 7 + 1 as now
+int32_t dow = modulo((int32_t)julianDayToDayOfWeek(&j1), 7);
+if(firstWeekOfYearDay < dow) {               // skip to the next week
 ```
 
-This could go to the c43 project as an issue (with 2023-01-02 under ISO as the test case).
+It has two faults. `modulo(…, 7)` turns Sunday (7) into 0, and the test compares the weekday numbers directly
+instead of counting from the first day of the week:
+
+- ISO (Monday to Sunday, decision day Thursday 4): 1 January on a Sunday gives `dow` 0, `4 < 0` is false, and the
+  week from 26 December counts as week 1 although its Thursday is in the old year.
+- ME (Saturday to Friday, decision day Friday 5): 1 January on a Saturday gives `dow` 6, `5 < 6` is true, and the
+  first week is skipped although its Friday is 7 January.
+- US (Sunday to Saturday, decision day Saturday 6): `6 < dow` is never true, which happens to be right for US.
+
+So CAL computes the weeks from the rule (`LBL 25`). This two-line change to getWeekOfYear compares both days as
+offsets from the first day of the week. It agrees with CAL for all three rules over those 400 years
+(`python/calref.py`):
+
+```diff
+-  int32_t dow = modulo((int32_t)julianDayToDayOfWeek(&j1), 7);
+-  if(firstWeekOfYearDay < dow) {
++  int32_t dow = (int32_t)julianDayToDayOfWeek(&j1);
++  if(modulo((int32_t)firstWeekOfYearDay - firstDayOfWeek, 7) < modulo(dow - firstDayOfWeek, 7)) {
+```
+
+The next line, `modulo((int32_t)(dow - firstDayOfWeek), 7)`, gives the same result with `dow` from 1 to 7, so it
+stays as it is. Test cases: 2023-01-02 under ISO (week 1, master gives 2) and 2022-01-01 under ME (week 1, master
+gives 0).
 
 ## How it works
 
