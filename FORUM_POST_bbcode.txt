@@ -4,6 +4,17 @@ A calendar like the Unix [i]cal[/i] command: one month in large digits or six mo
 
 [code]MONTH | 6 MON | WEEK# | ISO | TODAY | END[/code]
 
+[b]Keys:[/b]
+[list]
+[*][b]F1-F6[/b] (softkeys): MONTH, 6 MON, WEEK# (week numbers on / off), ISO / US / ME (the week rule), TODAY, END
+[*][b]UP / DOWN[/b] or [b]4 / 6[/b]: previous / next month (in 6 MON the window moves one month)
+[*][b]8 / 2[/b]: previous / next year (in 6 MON six months back / forward)
+[*][b]5[/b]: back to today
+[*][b]1[/b]: week numbers on / off
+[*][b]0[/b] or [b]EXIT[/b]: end
+[/list]
+On the R47 the arrows are one row lower, so use [i]CAL47_R47.p47u[/i] there; 4 and 6 work on both.
+
 [b]New in 2.1:[/b] the week numbers now come from the calculator's own WOY. The program is written with the structured commands (no GTO) and takes all its dates from the firmware. 2,336 bytes.
 
 [b]To use it:[/b] copy [i]CAL47.p47u[/i] (C47) or [i]CAL47_R47.p47u[/i] (R47) to PROGRAMS, READP, [b]XEQ CAL47[/b]. Your stack comes back at the end.
