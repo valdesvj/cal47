@@ -1,0 +1,587 @@
+LBL "CAL"
+LocR 4
+STO R.00
+R↓
+STO R.01
+R↓
+STO R.02
+R↓
+STO R.03
+0
+GTO 01
+LBL "CALW"
+LocR 4
+STO R.00
+R↓
+STO R.01
+R↓
+STO R.02
+R↓
+STO R.03
+1
+LBL 01
+10.24
+R-CLR
+DROP
+STO 13
+51
+STO 25
+61
+STO 26
+WSIZE#
+STO 28
+WSIZE 64
+111111111111111111#2
+STO 27
+Date→ⅅ
+ⅅ→J
+→REAL
+STO 10
+WOY#
+STO 18
+IP
+STO 17
+RCL 18
+FP
+10
+×
+STO 18
+LBL 45
+RCL 10
+XEQ 20
+RCL 14
+STO 11
+RCL 15
+STO 12
+LBL 02
+XEQ 30
+LBL 03
+PAUSE 50
+KEY? 19
+GTO 03
+RCL 19
+RCL 25
+X=Y?
+GTO 41
+RCL 19
+RCL 26
+X=Y?
+GTO 42
+RCL 19
+62
+X=Y?
+GTO 41
+RCL 19
+64
+X=Y?
+GTO 42
+RCL 19
+75
+X=Y?
+GTO 41
+RCL 19
+85
+X=Y?
+GTO 42
+RCL 19
+53
+X=Y?
+GTO 43
+RCL 19
+73
+X=Y?
+GTO 44
+RCL 19
+63
+X=Y?
+GTO 45
+RCL 19
+72
+X=Y?
+GTO 46
+RCL 19
+82
+X=Y?
+GTO 90
+RCL 19
+81
+X=Y?
+GTO 90
+GTO 03
+LBL 41
+RCL 12
+1
+-
+STO 12
+X≠0?
+GTO 02
+12
+STO 12
+1
+STO- 11
+GTO 02
+LBL 42
+RCL 12
+1
++
+STO 12
+13
+X≠Y?
+GTO 02
+1
+STO 12
+STO+ 11
+GTO 02
+LBL 43
+1
+STO- 11
+GTO 02
+LBL 44
+1
+STO+ 11
+GTO 02
+LBL 46
+1
+RCL 13
+-
+STO 13
+GTO 02
+LBL 90
+20
+GRFNT
+0
+GRMOD
+WSIZE IND 28
+10.24
+R-CLR
+RCL R.03
+RCL R.02
+RCL R.01
+RCL R.00
+RTN
+LBL 20
+68569
++
+STO 30
+4
+×
+146097
+÷
+IP
+STO 31
+146097
+×
+3
++
+4
+÷
+IP
+STO- 30
+RCL 30
+1
++
+4000
+×
+1461001
+÷
+IP
+STO 32
+1461
+×
+4
+÷
+IP
+STO- 30
+31
+STO+ 30
+RCL 30
+80
+×
+2447
+÷
+IP
+STO 15
+2447
+×
+80
+÷
+IP
+RCL 30
+X<>Y
+-
+STO 16
+RCL 15
+11
+÷
+IP
+STO 30
+12
+×
+RCL 15
+X<>Y
+-
+2
++
+STO 15
+RCL 31
+49
+-
+100
+×
+RCL 32
++
+RCL 30
++
+STO 14
+RTN
+LBL 21
+RCL 15
+14
+-
+12
+÷
+IP
+STO 30
+RCL 14
++
+4800
++
+1461
+×
+4
+÷
+IP
+RCL 30
+12
+×
+RCL 15
+X<>Y
+-
+2
+-
+367
+×
+12
+÷
+IP
++
+RCL 14
+RCL 30
++
+4900
++
+100
+÷
+IP
+3
+×
+4
+÷
+IP
+-
+1
++
+32075
+-
+RTN
+LBL 25
+RCL 18
+RCL 17
+-
+7
+MOD
++
+STO 33
+XEQ 20
+1
+STO 15
+XEQ 21
+STO 32
+7
+MOD
+1
++
+RCL 18
+X<>Y
+-
+7
+MOD
+RCL 32
++
+RCL 33
+X<>Y
+-
+7
+÷
+1
++
+RTN
+LBL 30
+CLLCD
+0
+GRMOD
+20
+GRFNT
+RCL 13
+20
+×
+60
++
+STO 24
+RCL 11
+STO 14
+RCL 12
+STO 15
+XEQ 21
+STO 20
+RCL 12
+1
++
+STO 15
+13
+X≠Y?
+GTO 31
+1
+STO 15
+RCL 11
+1
++
+STO 14
+LBL 31
+XEQ 21
+RCL 20
+-
+STO 21
+RCL 20
+7
+MOD
+1
++
+RCL 17
+-
+7
+MOD
+STO 22
+"_January  February March    April    May      June     July     August   SeptemberOctober  November December "
+STO 29
+RCL 12
+1
+-
+9
+×
+1
++
+αSL 29
+9
+αLEFT 29
+212
+RCL 24
+4
++
+ATEXT Z
+" "
+STO 29
+RCL 11
+αIP 29
+RCL 29
+212
+RCL 24
+236
++
+ATEXT Z
+0
+STO 23
+LBL 32
+"_MoTuWeThFrSaSu"
+STO 29
+RCL 17
+1
+-
+RCL 23
++
+7
+MOD
+2
+×
+1
++
+αSL 29
+2
+αLEFT 29
+186
+RCL 23
+40
+×
+RCL 24
++
+9
++
+ATEXT Z
+1
+STO+ 23
+7
+RCL 23
+X<Y?
+GTO 32
+RCL 13
+X=0?
+GTO 33
+"Wk"
+186
+RCL 24
+31
+-
+ATEXT Z
+LBL 33
+10
+GRFNT
+"UP DN 4 6: month   8 2: year   5: today   1: weeks   0: end"
+4
+4
+ATEXT Z
+20
+GRFNT
+0
+STO 23
+LBL 34
+RCL 23
+RCL 22
++
+STO 33
+RCL 23
+1
++
+90
++
+100
+÷
+IP
+8
+×
+RCL 33
+7
+MOD
+40
+×
+RCL 24
++
+12
++
+X<>Y
+-
+STO 16
+" "
+STO 29
+RCL 23
+1
++
+αIP 29
+RCL 29
+162
+RCL 33
+7
+÷
+IP
+24
+×
+-
+RCL 16
+ATEXT Z
+RCL 20
+RCL 23
++
+RCL 10
+X=Y?
+XEQ 35
+1
+STO+ 23
+RCL 21
+RCL 23
+X<Y?
+GTO 34
+RCL 13
+X=0?
+RTN
+0
+STO 23
+LBL 36
+RCL 20
+RCL 22
+-
+RCL 23
+7
+×
++
+XEQ 25
+STO 33
+90
++
+100
+÷
+IP
+8
+×
+RCL 24
+28
+-
+X<>Y
+-
+STO 16
+" "
+STO 29
+RCL 33
+αIP 29
+RCL 29
+162
+RCL 23
+24
+×
+-
+RCL 16
+ATEXT Z
+1
+STO+ 23
+RCL 22
+RCL 21
++
+6
++
+7
+÷
+IP
+RCL 23
+X<Y?
+GTO 36
+RTN
+LBL 35
+24
+STO 19
+3
+GRMOD
+162
+RCL 33
+7
+÷
+IP
+24
+×
+-
+1
++
+RCL 33
+7
+MOD
+40
+×
+RCL 24
++
+8
++
+LBL 37
+AGRAPH 27
+DSE 19
+GTO 37
+0
+GRMOD
+RTN
+END
