@@ -2,8 +2,7 @@
 """build_forum.py - the commented rejig sources (.p47u) of CAL47, for the forum and the PROGRAMS folder of a C47 /
 R47 (as Chess 47's and Almanac 47's tools/build_forum.py: '@' header lines, then the steps).
 
-  build/forum/CAL47.p47u      from CAL47.txt (the steps), for the C47
-  build/forum/CAL47_R47.p47u  the same with the R47's arrow key codes (61 / 71 for 51 / 61)
+  build/forum/CAL47.p47u      from CAL47.txt (the steps), one file for the C47 and the R47
 
 After the '@' metadata comes the narrative of tools/forum/CAL47.txt (what the program does and how to use it, in
 plain words). The comments come from tools/forum/CAL47_notes.txt: a block of '@' lines before each label, the
@@ -25,38 +24,34 @@ import os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'build', 'forum')
 AUTHOR = 'Victor Valdes'
-VERSION = '2.2.0'
+VERSION = '2.3.0'
 SOURCE = 'https://github.com/valdesvj/cal47'
 COL = 32                                  # the column of the ';' comments
-ARROWS_C47 = '51\nSTO 25\n61\nSTO 26\n'
-ARROWS_R47 = '61\nSTO 25\n71\nSTO 26\n'
 
 HEAD = """@ Index:   Calendar: one month or six, today in reverse video, week numbers, ISO / US / ME week rules
 @ Author:  %(author)s
 @ Version: %(version)s
 @ Source:  %(source)s
 @ Model:   %(model)s
-@ Tested:  C47 simulators only: tests/test_cal47.py (Python simulator, 360 screens) and
-@ Tested:  tests/test_cal47_fw.py (t47 from c43 master of 19 Dec 2026, 108 screens), pixel for pixel
-@ Tested:  against python/calref.py, whose dates match Python's calendar 1583-2600; not yet run on a calculator
+@ Tested:  on a C47 (DM42n), 19 Dec 2026: runs, softkeys and keys respond (not yet on an R47);
+@ Tested:  tests/test_cal47.py (Python simulator, 360 screens) and tests/test_cal47_fw.py (t47 from
+@ Tested:  c43 master of 19 Dec 2026, 108 screens), pixel for pixel against python/calref.py, whose dates
+@ Tested:  match Python's calendar 1583-2600
 @ Input:   none: XEQ 'CAL47', then the softkeys and keys
 @ Output:  the calendar; at the end your stack as before
 @
 """
 
 
-def lines(model):
-    """The lines of CAL47.txt as written (indented by structure), with the R47's arrow codes for the R47."""
+def lines():
+    """The lines of CAL47.txt as written (indented by structure)."""
     src = open(os.path.join(ROOT, 'CAL47.txt'), encoding='utf-8').read()
-    assert src.count(ARROWS_C47) == 1, 'the arrow codes at the start of CAL47 have moved'
-    if model == 'R47':
-        src = src.replace(ARROWS_C47, ARROWS_R47)
     return [s.rstrip() for s in src.split('\n') if s.strip()]
 
 
-def steps(model):
-    """The steps of CAL47.txt (without the indentation), with the R47's arrow codes for the R47."""
-    return [s.strip() for s in lines(model)]
+def steps():
+    """The steps of CAL47.txt (without the indentation)."""
+    return [s.strip() for s in lines()]
 
 
 def narrative():
@@ -129,8 +124,8 @@ def notes():
     return blocks, regs, keys, ops, inline
 
 
-def build(model):
-    plain, shown = steps(model), lines(model)
+def build():
+    plain, shown = steps(), lines()
     blocks, regs, keys, ops, inline = notes()
     labels = [s for s in plain if s.startswith('LBL ')]
     inside = {locate(plain, b): b for b in blocks if isinstance(b, tuple)}     # step index -> block key
@@ -144,8 +139,7 @@ def build(model):
         raise SystemExit('CAL47_notes.txt: no block for %s; no such label: %s' % (missing, unused))
     names = {s[4:]: blocks[s][0] for s in labels}                  # '01' -> ':START:'
     out = [(HEAD % dict(author=AUTHOR, version=VERSION, source=SOURCE,
-                        model='C47 (for the R47: CAL47_R47.p47u)' if model == 'C47' else
-                        'R47 (the arrows at 61 / 71; for the C47: CAL47.p47u)')).rstrip('\n')]
+                        model='C47 and R47 (the arrow keys of each from KTYP)')).rstrip('\n')]
     out += narrative()
     out += ['@ ---- Technical notes ----',
             '@ After ";": the label\'s name on each LBL and XEQ, the register\'s meaning on each STO, RCL, RCL+',
@@ -177,14 +171,12 @@ def build(model):
             note = nm if m.group(1) == 'LBL' else '-> ' + nm
         if k and plain[k - 1] == 'RCL 14' and step in keys:
             note = 'key code: ' + keys[step]
-        if step in ('51', '61', '71') and k + 1 < len(plain) and plain[k + 1] in ('STO 25', 'STO 26'):
-            note = '%s key code (%s)' % ('UP' if plain[k + 1] == 'STO 25' else 'DOWN', model)
         if k in own:                                             # its own comment comes first
             note = own[k]
         line = shown[k]                                          # the step with its indentation
         out.append((line.ljust(COL) + '; ' + note if len(line) < COL else line + '  ; ' + note) if note else line)
     os.makedirs(OUT, exist_ok=True)
-    name = 'CAL47' if model == 'C47' else 'CAL47_R47'
+    name = 'CAL47'
     with open(os.path.join(OUT, name + '.p47u'), 'w', encoding='utf-8') as fh:
         fh.write('\n'.join(out).rstrip('\n') + '\n')
     ncom = sum(1 for ln in out if ln.startswith('@ ') or re.search(r'\s; ', ln))
@@ -192,5 +184,4 @@ def build(model):
 
 
 if __name__ == '__main__':
-    build('C47')
-    build('R47')
+    build()

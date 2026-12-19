@@ -23,10 +23,11 @@ calculator is set, and a softkey changes the rule from inside CAL 47.
   see [Week numbers](#week-numbers-the-firmwares-woy)). Older firmware (00.109.05, with ATEXT and GRFNT) runs
   CAL 47 too, but its week numbers are wrong in some years under ISO and ME.
   Checked against the c43 source of master, 19 Dec 2026 (merge 085db4e78).
-- Load: `CAL47.txt` → `.p47` with rejig (`--ops=r47`, with the STRUCT commands), then READP. One global label:
+- Load: `CAL47.txt` → `.p47` with rejig (0.44 or later: it knows ATEXT, GRFNT and KTYP), then READP. One file for
+  the C47 and the R47. One global label:
   `CAL47`. It starts in the month view with the week numbers off; WEEK# (or 1) turns them on.
-- Or the commented sources for the forum and the calculator's PROGRAMS folder: `build/forum/CAL47.p47u` (C47)
-  and `build/forum/CAL47_R47.p47u` (R47). See [Forum files](#forum-files-p47u).
+- Or the commented source for the forum and the calculator's PROGRAMS folder: `build/forum/CAL47.p47u`, for the
+  C47 and the R47. See [Forum files](#forum-files-p47u).
 
 ## Softkeys
 
@@ -58,9 +59,10 @@ the same `KEY?` loop as the other keys). The view in use and WEEK#, when it is o
 | 1 | week numbers on / off (`cal` ↔ `cal -w`) | the same (shown in MONTH) |
 | 0 or EXIT | end | end |
 
-**R47:** the arrows sit one row lower on the R47 (▲ 61, ▼ 71; on the C47 ▲ 51, ▼ 61), and a running program can't
-tell the two apart. The codes are set at the start of `CAL47` (`51 STO 25`, `61 STO 26`): change them to 61 and
-71 for an R47 (`build/forum/CAL47_R47.p47u` has them). 4 / 6 work on both.
+**C47 and R47:** the arrows sit one row lower on the R47 (▲ 61, ▼ 71; on the C47 ▲ 51, ▼ 61). `KEY?` returns the
+key position, so CAL 47 takes the model from `KTYP` at the start: key code 71 is the shift key on a C47 (type 11)
+and ▼ on an R47 (type 12). ▲ = 10 × type − 59 goes to R25, ▼ = ▲ + 10 to R26. A C47 build offers only the C47 and
+DM42 layouts and an R47 build only the R47 ones, and none of them moves the arrows, so the model is all it takes.
 
 ## First day of the week: the WOY rule
 
@@ -155,14 +157,13 @@ January 2028 in t47 under each rule: they match with master, and the t47 from be
 - The week rule is the calculator's own setting: the rule softkey changes it on purpose, and CAL 47 leaves it as chosen.
 - GRFNT 20 and GRMOD 0 are restored at the end, and so is WSIZE (`WSIZE#` at the start, `WSIZE IND 28` at the end).
 
-## Commands to try on the calculator first
+## On the calculator
 
-- **The softkeys inside a running program**: F1–F6 should reach `KEY?` as key codes 11–16 (input.c lists them as
-  the softkeys), but only the calculator can show that a press during `PAUSE` comes through.
-- **The STRUCT commands**, **`J→ⅅℸ`**, **`DAY` / `MONTH` / `YEAR` / `WDAY` / `WOY`**, **`WOY#`**, **`WOYISO` / `WOYUS` /
-  `WOYME`**, **`WSIZE#`**, **`WSIZE IND 28`**: they run in the firmware
-  simulator (`tests/test_cal47_fw.py`), but no Victor program has run them yet on a C47. If `WSIZE IND` is
-  refused, replace it with `WSIZE 64`, as Almanac 47 does.
+CAL 47 2.2 and 2.3 run on a C47 (DM42n), tested 19 Dec 2026 (2.3: the arrows from `KTYP` work there): the softkeys F1–F6 reach `KEY?` during `PAUSE` (key codes
+11–16), and the keys, both views, the STRUCT commands, the date commands and `WSIZE IND 28` work. That firmware
+was built before the WOY fix (!2139), so the week numbers of the years it got wrong were not checked there. CAL 47
+2.3 runs on the R47 firmware simulator (`tests/test_cal47_fw.py PATH/t47 OUT r47`, t47 from `make simr47 t47`), not
+yet on an R47.
 
 Everything else (ATEXT Z, GRFNT, GRMOD, AGRAPH, KEY?, PAUSE, αIP, αSL, αLEFT, Date→ⅅ, ⅅ→J, →REAL, LocR, R-CLR,
 DSE) already runs in Almanac 47, Elements 47 or Chess 47.
@@ -171,9 +172,10 @@ DSE) already runs in Almanac 47, Elements 47 or Chess 47.
 
 ```
 python3 tests/test_calref.py   # JDN, Y/M/D, weekday, ISO weeks against Python's datetime, 1583-2600
-python3 tests/test_cal47.py    # CAL47.txt in Almanac 47's c47sim (~/opt/almanac47): 360 screens, pixel for pixel
+python3 tests/test_cal47.py    # CAL47.txt in Almanac 47's c47sim (~/opt/almanac47): 390 screens, pixel for pixel
 python3 tests/test_cal47.py --png docs
 python3 tests/test_cal47_fw.py PATH/t47 /tmp/calfw   # the real firmware (t47 from c43 master, 19 Dec 2026 on): 108 screens
+python3 tests/test_cal47_fw.py PATH/t47r47 /tmp/calfwr r47   # the same with an R47 build: the R47's arrow codes
 python3 tests/test_forum.py    # build/forum/*.p47u: the same steps, and with rejig the same .p47
 ```
 
@@ -192,14 +194,14 @@ everything else is the real firmware.
 
 ## Forum files (.p47u)
 
-`python3 tools/build_forum.py` writes `build/forum/CAL47.p47u` and `build/forum/CAL47_R47.p47u`: the program with
+`python3 tools/build_forum.py` writes `build/forum/CAL47.p47u`: the program with
 its comments, for the forum and the PROGRAMS folder of a C47 / R47 (as Chess 47 and Almanac 47). The header gives
 the index, author, version, source and how it was tested, then what the program does and how to use it
 (`tools/forum/CAL47.txt`). Among the steps, indented by structure, a comment block stands before each label
 and before each part of the longer routines, and after `;` the label's
 name, each register's meaning and each key code's key (`tools/forum/CAL47_notes.txt`). rejig compiles neither the
-`@` lines nor what follows `;`, so the comments take no memory: both files give the same .p47 as `CAL47.txt`
-(checked by `tests/test_forum.py`). The R47 file differs only in the arrow key codes (61 / 71).
+`@` lines nor what follows `;`, so the comments take no memory: the file gives the same .p47 as `CAL47.txt`
+(checked by `tests/test_forum.py`).
 
 ## Not done (yet)
 

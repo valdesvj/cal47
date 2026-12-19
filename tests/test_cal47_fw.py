@@ -1,8 +1,10 @@
 """Run CAL47 in the real C47 firmware simulator (t47) and compare each screen with the Python drawing of
 tests/test_cal47.py. The key wait (DO PAUSE 50 KEY? 14 WHILE ENDDO) is replaced by SNAP and a key read from
 R50.. (R98 points to the next one): t47 cannot press keys while a program runs.
-Needs a t47 built from c43 (make simc47 t47; its res folder next to it) and rejig through Almanac 47's
-tools/build_navopt.py. Today is the computer's date. Usage: python3 tests/test_cal47_fw.py PATH/TO/t47 OUTDIR"""
+Needs a t47 built from c43 (make simc47 t47; its res folder next to it), rejig 0.44 or later (it knows ATEXT,
+GRFNT and KTYP) and Almanac 47's tools/c47struct.py. Today is the computer's date. Usage: python3 tests/test_cal47_fw.py PATH/TO/t47 OUTDIR [r47]
+With r47, t47 is an R47 build (make simr47 t47): the arrows are sent as 61 (UP) and 71 (DOWN), the R47's codes,
+and the program takes them from KTYP."""
 import os, sys, glob, subprocess, datetime, shutil
 CAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 sys.path.insert(0, os.path.join(CAL, 'tests'))
@@ -10,9 +12,9 @@ import test_cal47 as T
 from calref import jdn
 
 t47, out = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
+R47 = sys.argv[3:] == ['r47']
 os.makedirs(out, exist_ok=True)
 sys.path[:0] = [os.path.join(T.ALM, 'tools')]
-import build_navopt as N
 import c47struct
 src = '\n'.join(c47struct.plain(open(os.path.join(CAL, 'CAL47.txt'), encoding='utf-8').read().split('\n'))) + '\n'
 wait = 'DO\nPAUSE 50\nKEY? 14\nWHILE\nENDDO\n'
@@ -23,7 +25,7 @@ src = src[:-4] + 'LBL "RI"\nWOYISO\nRTN\nLBL "RU"\nWOYUS\nRTN\nLBL "RM"\nWOYME\n
 src = '\n'.join(c47struct.number(src.split('\n'))) + '\n'          # the STRUCT numbers again, one DO less
 lst = os.path.join(out, 'CALFW.txt')
 open(lst, 'w', encoding='utf-8').write(src)
-N.p47(lst)
+subprocess.run([os.environ.get('REJIG') or 'rejig', lst, '-o', lst[:-4] + '.p47'], check=True)
 
 d = datetime.date.today(); today = jdn(d.year, d.month, d.day)
 
@@ -48,7 +50,8 @@ for rule, lab in ((1.4, 'RI'), (7.6, 'RU'), (6.5, 'RM')):
     run = os.path.join(out, lab); shutil.rmtree(run, ignore_errors=True); os.makedirs(run)
     os.symlink(os.path.join(os.path.dirname(os.path.abspath(t47)), 'res'), os.path.join(run, 'res'))
     tcl = ['readp %s' % lst.replace('.txt', '.p47'), 'xeq %s' % lab, 'reg 98 50']
-    tcl += ['reg %d %d' % (50 + i, k) for i, k in enumerate(keys)]
+    code = {T.UP: 61, T.DN: 71} if R47 else {}                         # the R47's arrows
+    tcl += ['reg %d %d' % (50 + i, code.get(k, k)) for i, k in enumerate(keys)]
     tcl += ['xeq CAL47', 'puts "DONE X=[reg X] Y=[reg Y] Z=[reg Z] T=[reg T] R13=[reg 13] R38=[reg 38]"']
     open(os.path.join(run, 't.t47'), 'w').write('\n'.join(tcl) + '\n')
     r = subprocess.run([t47, '--reset', '--script', 't.t47'], cwd=run, capture_output=True,

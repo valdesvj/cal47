@@ -1,11 +1,12 @@
 @ Index:   Calendar: one month or six, today in reverse video, week numbers, ISO / US / ME week rules
 @ Author:  Victor Valdes
-@ Version: 2.2.0
+@ Version: 2.3.0
 @ Source:  https://github.com/valdesvj/cal47
-@ Model:   C47 (for the R47: CAL47_R47.p47u)
-@ Tested:  C47 simulators only: tests/test_cal47.py (Python simulator, 360 screens) and
-@ Tested:  tests/test_cal47_fw.py (t47 from c43 master of 19 Dec 2026, 108 screens), pixel for pixel
-@ Tested:  against python/calref.py, whose dates match Python's calendar 1583-2600; not yet run on a calculator
+@ Model:   C47 and R47 (the arrow keys of each from KTYP)
+@ Tested:  on a C47 (DM42n), 19 Dec 2026: runs, softkeys and keys respond (not yet on an R47);
+@ Tested:  tests/test_cal47.py (Python simulator, 360 screens) and tests/test_cal47_fw.py (t47 from
+@ Tested:  c43 master of 19 Dec 2026, 108 screens), pixel for pixel against python/calref.py, whose dates
+@ Tested:  match Python's calendar 1583-2600
 @ Input:   none: XEQ 'CAL47', then the softkeys and keys
 @ Output:  the calendar; at the end your stack as before
 @
@@ -30,7 +31,7 @@
 @   5         back to today
 @   1         week numbers on / off
 @   0 EXIT    the end
-@ R47: the arrows are one row lower on the R47; use the R47 file (CAL47_R47), or 4 and 6 on either model.
+@ C47 and R47: one file. The arrows are one row lower on the R47; CAL 47 finds the model at the start (KTYP).
 @
 @ ---- What it changes on your calculator ----
 @ Your stack (X, Y, Z, T) is given back at the end. Registers R10-R38 are used and cleared at the end;
@@ -71,13 +72,21 @@ STO R.03                        ; R.03 your T
 @
 @ ---- Start ----
 @ R10-R38 cleared (R-CLR 10.29: 29 registers from R10), so the view is MONTH and the week numbers are off. The
-@ key codes of the arrows (change 51 / 61 to 61 / 71 for an R47), your word size kept in R28, then WSIZE 64 for
+@ key codes of the arrows, from KTYP: key code 71 is the shift key on a C47 (type 11) and DOWN on an R47 (type
+@ 12), so UP = 10 x type - 59 (C47 51, R47 61) and DOWN = UP + 10. Your word size kept in R28, then WSIZE 64 for
 @ the AGRAPH patterns (binary integers).
 10.29                           ; R10, 29 registers
 R-CLR                           ; clear the registers of X (10.29: 29 from R10)
-51                              ; UP key code (C47)
+71                              ; key code 71: the shift key on a C47, DOWN on an R47
 STO 25                          ; R25 key code of UP (C47 51, R47 61)
-61                              ; DOWN key code (C47)
+KTYP 25                         ; the type of key code R25: 11 shift key (C47), 12 other (R47)
+10                              ; 10 x type - 59: UP
+×
+59
+-
+STO 25                          ; R25 key code of UP (C47 51, R47 61)
+10                              ; DOWN: one row lower
++
 STO 26                          ; R26 key code of DOWN (C47 61, R47 71)
 WSIZE#                          ; your word size
 STO 28                          ; R28 your word size, given back at the end

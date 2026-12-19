@@ -2,7 +2,8 @@
 Commands c47sim does not model are swapped before the run: →REAL (no-op: c47sim numbers are reals),
 WSIZE# (64), WSIZE IND 28 (WSIZE 64), WDAY (ⅅ→J 7 MOD 1 +: the firmware's julianDayToDayOfWeek), and the week
 rule: the calculator's setting is modelled by R99, so WOY# becomes RCL 99 and WOYISO / WOYUS / WOYME store
-1.4 / 7.6 / 6.5 in it. WOY (the week number of the date in X, by the calculator's rule) becomes XEQ "WY", a
+1.4 / 7.6 / 6.5 in it. KTYP (the type of key code 71: 11 on a C47, where it is the shift key, 12 on an R47,
+where it is DOWN) becomes 11, or 12 for the R47 run. WOY (the week number of the date in X, by the calculator's rule) becomes XEQ "WY", a
 routine appended here that counts the weeks from R99 as the fixed firmware does (c43 !2139); the firmware test
 runs the real WOY. The listing's indentation is taken away first.
 Usage: python3 tests/test_cal47.py [--png DIR]"""
@@ -81,8 +82,10 @@ IP
 RTN
 """
 
-def program():
+def program(model='C47'):
     t = '\n'.join(l.strip() for l in SRC.split('\n'))
+    assert t.count('\nKTYP 25\n') == 1
+    t = t.replace('\nKTYP 25\n', '\n%d\n' % (11 if model == 'C47' else 12))
     t = t.replace('\n→REAL\n', '\n').replace('\nWDAY\n', '\nⅅ→J\n7\nMOD\n1\n+\n').replace('\nWOY#\n', '\nRCL 99\n')
     for name, v in (('WOYISO', '1.4'), ('WOYUS', '7.6'), ('WOYME', '6.5')):
         assert t.count('\n%s\n' % name) == 1, name
@@ -91,9 +94,9 @@ def program():
     t = t.replace('\nWOY\n', '\nXEQ "WY"\n')[:-4] + WOY_SIM + 'END\n'
     return t.replace('\nWSIZE#\n', '\n64\n').replace('\nWSIZE IND 28\n', '\nWSIZE 64\n')
 
-def run(label, today, rule, keys):
+def run(label, today, rule, keys, model='C47'):
     from decimal import Decimal
-    c = Calc(program()); c.clock = today; c.keys = list(keys); c.ws = 64
+    c = Calc(program(model)); c.clock = today; c.keys = list(keys); c.ws = 64
     c.reg['99'] = Decimal(str(rule))
     c.s = [1, 2, 3, 4]
     try:
@@ -275,4 +278,21 @@ if __name__ == '__main__':
             png(c.frames[1], os.path.join(out, 'cal47_6mon.png'))        # 6 MON, Jul 2026 - Dec 2026
             png(c.frames[10], os.path.join(out, 'cal47_6mon_us.png'))    # after the rule key: US
             png(c.frames[12], os.path.join(out, 'cal47_menu_weeks.png')) # MONTH with WEEK# on (US)
+    if out:                                   # 6 MON, Jan 2026 - Jun 2026: the half year before (UP)
+        c = run('CAL47', jdn(2026, 12, 18), 1.4, [F2, UP, K0])
+        check_six(c.frames[2], 2026, 1, jdn(2026, 12, 18), 1.4)
+        png(c.frames[2], os.path.join(out, 'cal47_6mon_jan.png'))
+    # the R47: the arrows at 61 (UP) and 71 (DOWN); 51 is XEQ there and does nothing
+    for rule in (1.4, 7.6, 6.5):
+        today = jdn(2026, 12, 18)
+        keys = [71, 71, 51, 61, F2, 71, 61, 61, F1, K0]
+        c = run('CAL47', today, rule, keys, 'R47')
+        want = [(0, (2026, 12)), (0, (2027, 1)), (0, (2027, 2)), (0, (2027, 2)), (0, (2027, 1)), (1, (2027, 1)), (1, (2027, 7)),
+                (1, (2027, 1)), (1, (2026, 7)), (0, (2026, 7))]
+        assert len(c.frames) == len(want), (len(c.frames), len(want))
+        for f, (view, (y, m)) in zip(c.frames, want):
+            if view: check_six(f, y, m, today, rule)
+            else: check_frame(f, y, m, today, rule, 0)
+            check_menu(f, view, 0, rule); n += 1
+        assert c.s[:4] == [1, 2, 3, 4], ('stack not restored', c.s[:4])
     print('CAL47: %d screens checked against calref (ISO, US, ME rules), stack and registers restored' % n)

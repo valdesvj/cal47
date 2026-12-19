@@ -26,7 +26,7 @@ take full responsibility for the work and any mistakes.
 - `tests/test_cal47_fw.py`: the same program in t47, the real C47 firmware simulator built from the c43 source:
   63 screens, pixel for pixel
 - `tests/test_forum.py`: the forum files (`build/forum/*.p47u`) hold exactly the program's steps
-- To be tested on real C47 / R47 hardware before each release
+- Tested on a C47 (DM42n) for 2.2; to be tested on real hardware before each release
 
 ## License
 

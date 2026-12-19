@@ -9,9 +9,16 @@ R↓
 STO R.03
 10.29
 R-CLR
-51
+71
 STO 25
-61
+KTYP 25
+10
+×
+59
+-
+STO 25
+10
++
 STO 26
 WSIZE#
 STO 28

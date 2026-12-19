@@ -69,7 +69,8 @@ X, Y, Z and T go to the local registers R.00-R.03 and come back at the end, so y
 ## LBL "CAL47" > 10.29 |
 ---- Start ----
 R10-R38 cleared (R-CLR 10.29: 29 registers from R10), so the view is MONTH and the week numbers are off. The
-key codes of the arrows (change 51 / 61 to 61 / 71 for an R47), your word size kept in R28, then WSIZE 64 for
+key codes of the arrows, from KTYP: key code 71 is the shift key on a C47 (type 11) and DOWN on an R47 (type
+12), so UP = 10 x type - 59 (C47 51, R47 61) and DOWN = UP + 10. Your word size kept in R28, then WSIZE 64 for
 the AGRAPH patterns (binary integers).
 
 ## LBL "CAL47" > Date→ⅅ |
@@ -243,6 +244,7 @@ LocR 4 | 4 local registers, R.00-R.03
 R-CLR | clear the registers of X (10.29: 29 from R10)
 WSIZE# | your word size
 WSIZE 64 | 64 bits for the AGRAPH patterns
+KTYP 25 | the type of key code R25: 11 shift key (C47), 12 other (R47)
 WSIZE IND 28 | your word size back (R28)
 111111111111111111#2 | 18 ones: a column of 18 pixels
 11111111111#2 | 11 ones: a column of 11 pixels
@@ -290,6 +292,9 @@ LBL "CAL47" > X=0? | month view?
 LBL "CAL47" > X≠0? | a key that does something?
 LBL "CAL47" > X=Y? | R34 = 1: draw again?
 LBL "CAL47" > 10.29 | R10, 29 registers
+LBL "CAL47" > 71 | key code 71: the shift key on a C47, DOWN on an R47
+LBL "CAL47" > 10 | 10 x type - 59: UP
+LBL "CAL47" > 10 #2 | DOWN: one row lower
 LBL "CAL47" > 20 | the standard font
 LBL "CAL47" > 0 | draw mode: set pixels
 LBL 04 > 0 | nothing done yet
