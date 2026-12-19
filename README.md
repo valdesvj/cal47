@@ -39,20 +39,21 @@ the same `KEY?` loop as the other keys). The view in use and WEEK#, when it is o
 
 - **MONTH**: one month, large (as `cal`).
 - **6 MON**: six months, three across and two down, in the tiny font. The title gives the range, for example
-  "Dec 2026 - May 2027".
+  "Jul 2026 - Dec 2026". The six months are a half year: January to June or July to December, the half
+  that holds the month you were on.
 - **WEEK#**: week numbers on / off. They show in the month view only: the 6-month view has no room for them.
 - **ISO / US / ME**: the week rule, ISO → US → ME → ISO. The label shows the rule in use. This sets the
   calculator's own rule (`WOY_(ISO)`, `WOY_(US)`, `WOY_(ME)`), so it stays set after CAL 47 ends.
-- **TODAY**: back to this month (in 6 MON, the window starts with this month).
+- **TODAY**: back to this month (in 6 MON, the half year that holds it).
 - **END**: end.
 
 ## Keys
 
 | Key | MONTH | 6 MON |
 | --- | --- | --- |
-| ▲ / 4 | previous month | window one month back |
-| ▼ / 6 | next month | window one month forward |
-| 8 / 2 | previous / next year | window six months back / forward |
+| ▲ / 4 | previous month | previous half year |
+| ▼ / 6 | next month | next half year |
+| 8 / 2 | previous / next year | previous / next year |
 | 5 | back to today | back to today |
 | 1 | week numbers on / off (`cal` ↔ `cal -w`) | the same (shown in MONTH) |
 | 0 or EXIT | end | end |
@@ -131,13 +132,16 @@ January 2028 in t47 under each rule: they match with master, and the t47 from be
   - Week numbers: `WOY` of the date of each row's last day.
   - The calendar follows the calculator's Julian / Gregorian setting, as its date functions do (Gregorian from
     15 October 1582 unless you chose 1752). The tests cover 1583 onwards.
-- Six rows (as `cal`), pitch 24 px, columns 40 px. GRFNT 20: digits and the space are 8 px wide, so `" 7"` and
-  `"17"` right-align. Today: the digits in a 24 × 18 box, XOR'd with AGRAPH (GRMOD 3, R27 = 18 ones, WSIZE 64
+- Six rows (as `cal`), pitch 24 px, columns 40 px. GRFNT 20: digits and the space are 8 px wide, so a day is 5
+  characters, right-aligned, and a whole week is one ATEXT: 35 characters cut with αMID from a text of 6 empty
+  cells and the days 1–31 (cut after the last day). The weekday names stay one ATEXT each: GRFNT 20 letters are
+  not all 8 px wide. Today: the digits in a 24 × 18 box, XOR'd with AGRAPH (GRMOD 3, R27 = 18 ones, WSIZE 64
   while CAL 47 runs).
-- 6 MON (`LBL 50`): month k of the window from `LBL 70`, title "Mmm YYYY" by `LBL 77`. GRFNT 10: 6 px a character,
-  columns 18 px, rows 11 px; blocks 134 px apart, tops at rows 203 and 112. Month names are centred by a table of
+- 6 MON (`LBL 50`): the half year of the month in R11 (R18 = −((month − 1) mod 6)), month k from `LBL 70`, title
+  "Mmm YYYY" by `LBL 77`. GRFNT 10: 6 px a character (letters too), columns 18 px, rows 11 px, so the weekday
+  header and each week are one ATEXT (3 characters a day); blocks 134 px apart, tops at rows 203 and 112. Month names are centred by a table of
   9-character entries. Today: an 11 × 14 box XOR'd with R38 (11 ones).
-- Menu (`LBL 60`): labels in GRFNT 20 on row 1, a line on row 21 (AGRAPH of `1#2`, 400 columns), separators, and
+- Menu (`LBL 60`): labels in GRFNT 20 on row 1, a line on row 21 (AGRAPH of `1#2`, 400 columns, 8 a pass), separators, and
   the keys that are on XOR'd in reverse (`LBL 62`). AGRAPH takes a binary integer only: a plain `1` is refused.
 - Keys (`LBL 04`): one test per action; keys with the same action are tested together, (k − a)(k − b) = 0.
 - Stack depth: 4 levels at most, so it works at SSIZE 4 too.

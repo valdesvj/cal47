@@ -62,10 +62,10 @@ for rule, lab in ((1.4, 'RI'), (7.6, 'RU'), (6.5, 'RM')):
     for k in keys[:-1]:
         (y, m), six = st['ym'], st['view'] == 1
         step = lambda q: (lambda t: (t // 12, t % 12 + 1))(y * 12 + m - 1 + q)
-        if k in (T.UP, T.K4): st['ym'] = step(-1)
-        elif k in (T.DN, T.K6): st['ym'] = step(1)
-        elif k == T.K8: st['ym'] = step(-6 if six else -12)
-        elif k == T.K2: st['ym'] = step(6 if six else 12)
+        if k in (T.UP, T.K4): st['ym'] = step(-6 if six else -1)
+        elif k in (T.DN, T.K6): st['ym'] = step(6 if six else 1)
+        elif k == T.K8: st['ym'] = step(-12)
+        elif k == T.K2: st['ym'] = step(12)
         elif k in (T.K5, T.F5): st['ym'] = (d.year, d.month)
         elif k in (T.K1, T.F3): st['w'] = 1 - st['w']
         elif k == T.F1: st['view'] = 0
@@ -83,7 +83,7 @@ for rule, lab in ((1.4, 'RI'), (7.6, 'RU'), (6.5, 'RM')):
         T.check_menu(frame, s['view'], s['w'], s['rule'])
         # nothing else on the screen: the frame is exactly calendar + menu (month view: checked by regions)
         if s['view']:
-            assert frame == T.mon_pixels(y, m, today, s['rule']) | T.menu_pixels(s['view'], s['w'], s['rule'])
+            assert frame == T.mon_pixels(y, m - (m - 1) % 6, today, s['rule']) | T.menu_pixels(s['view'], s['w'], s['rule'])
         im.resize((800, 480), Image.NEAREST).save(os.path.join(out, '%s_%02d.png' % (lab, i)))
         n += 1
 print('firmware: %d screens match the Python drawing' % n)

@@ -1,6 +1,6 @@
 @ Index:   Calendar: one month or six, today in reverse video, week numbers, ISO / US / ME week rules
 @ Author:  Victor Valdes
-@ Version: 2.1.0
+@ Version: 2.2.0
 @ Source:  https://github.com/valdesvj/cal47
 @ Model:   C47 (for the R47: CAL47_R47.p47u)
 @ Tested:  C47 simulators only: tests/test_cal47.py (Python simulator, 360 screens) and
@@ -18,15 +18,15 @@
 @ Load CAL47 and press XEQ CAL47. It starts with one month and the week numbers off (WEEK# or 1 turns them on).
 @ The six keys under the screen are a menu:
 @   MONTH     one month, large
-@   6 MON     six months: three across and two down, the range in the title
+@   6 MON     six months: January-June or July-December, three across and two down
 @   WEEK#     week numbers on / off (shown in the month view: the 6-month view has no room for them)
 @   ISO       the week rule, in turn ISO (Monday first) -> US (Sunday first) -> ME (Saturday first). The label
 @             shows the rule in use. This is your calculator's own setting, so it stays as you leave it.
 @   TODAY     back to this month
 @   END       the end
 @ The other keys:
-@   UP DOWN   (or 4 6) the previous / next month; in 6 MON the window moves one month
-@   8 2       the previous / next year; in 6 MON six months back / forward
+@   UP DOWN   (or 4 6) the previous / next month; in 6 MON the previous / next half year
+@   8 2       the previous / next year
 @   5         back to today
 @   1         week numbers on / off
 @   0 EXIT    the end
@@ -148,7 +148,7 @@ LBL 04                          ; :KEYS:
 0                               ; nothing done yet
 STO 34                          ; R34 what the key did: 0 nothing, 1 draw again, 2 END
 @
-@ ---- UP, 4 (and 75): one month back ----
+@ ---- UP, 4 (and 75): one month back, six months in 6 MON: -5 x view - 1 months ----
 RCL 14                          ; R14 key code
 RCL- 25                         ; R25 key code of UP (C47 51, R47 61)
 RCL 14                          ; R14 key code
@@ -161,11 +161,15 @@ RCL 14                          ; R14 key code
 ×
 X=0?                            ; one of UP, 4, 75?
 IF 02                           ; test above true: on; false: to ELSE / ENDIF 02
-  -1                            ; one month back
+  RCL 12                        ; R12 view: 0 MONTH, 1 6 MON
+  -5                            ; -5 x view - 1: -1, or -6 in 6 MON
+  ×
+  1
+  -
   XEQ 40                        ; -> :MOVE:
 ENDIF 02                        ; end of IF 02
 @
-@ ---- DOWN, 6 (and 85): one month forward ----
+@ ---- DOWN, 6 (and 85): one month forward, six months in 6 MON: 5 x view + 1 months ----
 RCL 14                          ; R14 key code
 RCL- 26                         ; R26 key code of DOWN (C47 61, R47 71)
 RCL 14                          ; R14 key code
@@ -178,33 +182,29 @@ RCL 14                          ; R14 key code
 ×
 X=0?                            ; one of DOWN, 6, 85?
 IF 03                           ; test above true: on; false: to ELSE / ENDIF 03
-  1                             ; one month forward
+  RCL 12                        ; R12 view: 0 MONTH, 1 6 MON
+  5                             ; 5 x view + 1: 1, or 6 in 6 MON
+  ×
+  1
+  +
   XEQ 40                        ; -> :MOVE:
 ENDIF 03                        ; end of IF 03
 @
-@ ---- 8: a year back in the month view, six months back in 6 MON: 6 x view - 12 months ----
+@ ---- 8: a year back ----
 RCL 14                          ; R14 key code
 53                              ; key code: key 8
 X=Y?                            ; key 8?
 IF 04                           ; test above true: on; false: to ELSE / ENDIF 04
-  RCL 12                        ; R12 view: 0 MONTH, 1 6 MON
-  6
-  ×
-  12
-  -
+  -12
   XEQ 40                        ; -> :MOVE:
 ENDIF 04                        ; end of IF 04
 @
-@ ---- 2: a year or six months forward: 12 - 6 x view months ----
+@ ---- 2: a year forward ----
 RCL 14                          ; R14 key code
 73                              ; key code: key 2
 X=Y?                            ; key 2?
 IF 05                           ; test above true: on; false: to ELSE / ENDIF 05
   12
-  RCL 12                        ; R12 view: 0 MONTH, 1 6 MON
-  6
-  ×
-  -
   XEQ 40                        ; -> :MOVE:
 ENDIF 05                        ; end of IF 05
 @
@@ -280,7 +280,7 @@ RTN                             ; return
 @ ---- Move the month shown by X months (LBL 23), then draw again ----
 LBL 40                          ; :MOVE:
 XEQ 23                          ; -> :MONTH+K:
-STO 11                          ; R11 JDN of the 1st of the month shown (the first month in 6 MON)
+STO 11                          ; R11 JDN of the 1st of the month shown (in 6 MON, a month of the half year shown)
 @
 @ ---- R34 = 1: draw again ----
 LBL 41                          ; :REDRAW:
@@ -292,7 +292,7 @@ RTN                             ; return
 LBL 45                          ; :TODAY:
 RCL 10                          ; R10 today (JDN)
 XEQ 22                          ; -> :FIRST:
-STO 11                          ; R11 JDN of the 1st of the month shown (the first month in 6 MON)
+STO 11                          ; R11 JDN of the 1st of the month shown (in 6 MON, a month of the half year shown)
 XEQ 41                          ; -> :REDRAW:
 RTN                             ; return
 @
@@ -353,7 +353,7 @@ LBL 23                          ; :MONTH+K:
 IP
 15                              ; + 15 days: mid-month
 +
-RCL+ 11                         ; R11 JDN of the 1st of the month shown (the first month in 6 MON)
+RCL+ 11                         ; R11 JDN of the 1st of the month shown (in 6 MON, a month of the half year shown)
 @
 @ ---- The JDN of the 1st of the month of the JDN in X: JDN - DAY + 1 ----
 @ J→ⅅℸ gives the date (Y) and a time (X, dropped); DAY is its day of the month.
@@ -434,19 +434,19 @@ ATEXT Z                         ; draw text Z at row Y, x = X; X = the x after i
 @
 @ ---- The weekday header: 7 names from the first day of the week (LBL 79), counted down by DSE ----
 7                               ; 7 day names
-STO 23                          ; R23 loop counter
+STO 23                          ; R23 loop counter; where the next week starts in the day text
 DO 03                           ; loop 03
-  RCL 23                        ; R23 loop counter
+  RCL 23                        ; R23 loop counter; where the next week starts in the day text
   XEQ 79                        ; -> :DAYNAME:
   186                           ; the header's row
-  RCL 23                        ; R23 loop counter
+  RCL 23                        ; R23 loop counter; where the next week starts in the day text
   40
   ×
   RCL+ 24                       ; R24 x of the month view's first column
   31
   -
   ATEXT Z                       ; draw text Z at row Y, x = X; X = the x after it
-  DSE 23                        ; R23 - 1; true while > 0 (loop counter)
+  DSE 23                        ; R23 - 1; true while > 0 (loop counter; where the next week starts in the day text)
 WHILE 03                        ; test above false: out of loop 03
 ENDDO 03                        ; back to DO 03
 RCL 13                          ; R13 week numbers on (1) / off (0)
@@ -460,58 +460,66 @@ IF 15                           ; test above true: on; false: to ELSE / ENDIF 15
   ATEXT Z                       ; draw text Z at row Y, x = X; X = the x after it
 ENDIF 15                        ; end of IF 15
 @
-@ ---- The days, from the last down to the 1st (R23 = the day) ----
-@ Cell R33 = day + column of the 1st - 1: column = cell mod 7, row = IP(cell / 7). " 7" and "17" right-align
-@ (digits and the space are 8 px wide). Today (day 0 + day = R10) gets its box (LBL 35).
+@ ---- The days: one ATEXT a week ----
+@ The text holds 6 empty cells, then the days 1-31, 5 characters each, right-aligned (digits and the space are
+@ 8 px wide, so a cell is 40 px). Cut after the last day, it gives each week as the 35 characters from
+@ 5 x (7 x week + 6 - column of the 1st) + 1 (αMID), drawn 12 px left of the first column: the 1st falls in its
+@ column. The next week starts 35 characters later and 24 px lower, until the text ends.
+"                                  1    2    3    4    5    6    7    8    9   10   11   12   13   14   15   16   17   18   19   20   21   22   23   24   25   26   27   28   29   30   31"  ; 6 empty cells, then the days, 5 characters each
+STO 29                          ; R29 text being built
 RCL 21                          ; R21 days in the month being drawn
-STO 23                          ; R23 loop counter
+5                               ; 5 characters a day
+×
+30                              ; + the 6 empty cells
++
+STO 19                          ; R19 counter while drawing a box; the length of the day text
+αLEFT 29                        ; X = the first X characters of R29
+STO 29                          ; R29 text being built
+31                              ; 5 x 6 + 1: the first character of column 0
+RCL 22                          ; R22 column of its 1st (0-6)
+5
+×
+-
+STO 23                          ; R23 loop counter; where the next week starts in the day text
+162                             ; row of the first week
+STO 31                          ; R31 x where the next text goes; the row of the next week
 DO 04                           ; loop 04
-  RCL 23                        ; R23 loop counter
-  RCL+ 22                       ; R22 column of its 1st (0-6)
-  1
+  RCL 23                        ; R23 loop counter; where the next week starts in the day text
+  35                            ; a week: 35 characters
+  αMID 29                       ; X = X characters of R29 from character Y
+  RCL 31                        ; R31 x where the next text goes; the row of the next week
+  RCL 24                        ; R24 x of the month view's first column
+  12                            ; 12 px left of the first column
   -
-  STO 33                        ; R33 cell number; a week number; the menu line pattern
-  RCL 23                        ; R23 loop counter
-  90                            ; IP((day + 90) / 100): 1 with two digits
-  +
-  100
-  ÷
-  IP
-  8                             ; 8 px further left
-  ×
-  RCL 33                        ; R33 cell number; a week number; the menu line pattern
-  7
-  MOD
-  40
-  ×
-  RCL+ 24                       ; R24 x of the month view's first column
-  12
-  +
-  X<>Y
-  -
-  STO 31                        ; R31 x where the next text goes
-  RCL 23                        ; R23 loop counter
-  XEQ 80                        ; -> :NUMTEXT:
-  162                           ; row of the first line, 24 px each
-  RCL 33                        ; R33 cell number; a week number; the menu line pattern
-  7
-  ÷
-  IP
-  24
-  ×
-  -
-  RCL 31                        ; R31 x where the next text goes
   ATEXT Z                       ; draw text Z at row Y, x = X; X = the x after it
-  RCL 20                        ; R20 day 0 of the month being drawn (JDN of its 1st - 1)
-  RCL+ 23                       ; R23 loop counter
-  RCL 10                        ; R10 today (JDN)
-  X=Y?                          ; today?
-  IF 16                         ; test above true: on; false: to ELSE / ENDIF 16
-    XEQ 35                      ; -> :TODAYBOX:
-  ENDIF 16                      ; end of IF 16
-  DSE 23                        ; R23 - 1; true while > 0 (loop counter)
+  35                            ; the next week
+  STO+ 23                       ; R23 loop counter; where the next week starts in the day text
+  24                            ; 24 px lower
+  STO- 31                       ; R31 x where the next text goes; the row of the next week
+  RCL 19                        ; R19 counter while drawing a box; the length of the day text
+  RCL 23                        ; R23 loop counter; where the next week starts in the day text
+  X≤Y?                          ; more days?
 WHILE 04                        ; test above false: out of loop 04
 ENDDO 04                        ; back to DO 04
+@
+@ ---- Today, when it is in this month: day = R10 - day 0, and 1 <= day <= days when day x (days + 1 - day) > 0;
+@ its cell R33 = day + column of the 1st - 1 gets its box (LBL 35) ----
+RCL 10                          ; R10 today (JDN)
+RCL- 20                         ; R20 day 0 of the month being drawn (JDN of its 1st - 1)
+STO 33                          ; R33 cell number; a week number; the menu line pattern
+RCL 21                          ; R21 days in the month being drawn
+1
++
+RCL- 33                         ; R33 cell number; a week number; the menu line pattern
+RCL× 33                         ; R33 cell number; a week number; the menu line pattern
+X>0?                            ; today in this month?
+IF 16                           ; test above true: on; false: to ELSE / ENDIF 16
+  RCL 22                        ; R22 column of its 1st (0-6)
+  1
+  -
+  STO+ 33                       ; R33 cell number; a week number; the menu line pattern
+  XEQ 35                        ; -> :TODAYBOX:
+ENDIF 16                        ; end of IF 16
 @
 @ ---- The week column: one number for each row used (rows = IP((column of the 1st + days + 6) / 7)) ----
 @ The last day of each row (day 0 + 7 x row - column of the 1st) as a date (J→ⅅℸ), then the firmware's WOY gives
@@ -527,9 +535,9 @@ IF 17                           ; test above true: on; false: to ELSE / ENDIF 17
   7
   ÷
   IP
-  STO 23                        ; R23 loop counter
+  STO 23                        ; R23 loop counter; where the next week starts in the day text
   DO 05                         ; loop 05
-    RCL 23                      ; R23 loop counter
+    RCL 23                      ; R23 loop counter; where the next week starts in the day text
     7                           ; 7 days a row
     ×
     RCL+ 20                     ; R20 day 0 of the month being drawn (JDN of its 1st - 1)
@@ -538,7 +546,7 @@ IF 17                           ; test above true: on; false: to ELSE / ENDIF 17
     DROP
     WOY                         ; week number of the date, by the calculator's rule
     STO 33                      ; R33 cell number; a week number; the menu line pattern
-    90                          ; 1 with two digits
+    90                          ; IP((week + 90) / 100): 1 with two digits
     +
     100
     ÷
@@ -550,26 +558,26 @@ IF 17                           ; test above true: on; false: to ELSE / ENDIF 17
     -
     X<>Y
     -
-    STO 31                      ; R31 x where the next text goes
+    STO 31                      ; R31 x where the next text goes; the row of the next week
     RCL 33                      ; R33 cell number; a week number; the menu line pattern
     XEQ 80                      ; -> :NUMTEXT:
     186                         ; the first line, 24 px each
-    RCL 23                      ; R23 loop counter
+    RCL 23                      ; R23 loop counter; where the next week starts in the day text
     24
     ×
     -
-    RCL 31                      ; R31 x where the next text goes
+    RCL 31                      ; R31 x where the next text goes; the row of the next week
     ATEXT Z                     ; draw text Z at row Y, x = X; X = the x after it
-    DSE 23                      ; R23 - 1; true while > 0 (loop counter)
+    DSE 23                      ; R23 - 1; true while > 0 (loop counter; where the next week starts in the day text)
   WHILE 05                      ; test above false: out of loop 05
   ENDDO 05                      ; back to DO 05
 ENDIF 17                        ; end of IF 17
 RTN                             ; return
 @
-@ ---- Today in the month view: a 24 x 18 box XOR'd over the digits (AGRAPH, GRMOD 3) ----
+@ ---- Today in the month view: a 24 x 18 box XOR'd over the digits (AGRAPH, GRMOD 3, 2 columns a pass) ----
 LBL 35                          ; :TODAYBOX:
-24                              ; 24 columns
-STO 19                          ; R19 counter while drawing a box
+12                              ; 24 columns, 2 a pass
+STO 19                          ; R19 counter while drawing a box; the length of the day text
 3                               ; draw mode: XOR
 GRMOD                           ; draw mode X: 0 set pixels, 3 XOR
 162
@@ -593,7 +601,8 @@ RCL 24                          ; R24 x of the month view's first column
 +
 DO 06                           ; loop 06
   AGRAPH 27                     ; R27 (18 ones) at row Y, x = X; then X + 1
-  DSE 19                        ; R19 - 1; true while > 0 (counter while drawing a box)
+  AGRAPH 27                     ; R27 (18 ones) at row Y, x = X; then X + 1
+  DSE 19                        ; R19 - 1; true while > 0 (counter while drawing a box; the length of the day text)
 WHILE 06                        ; test above false: out of loop 06
 ENDDO 06                        ; back to DO 06
 0                               ; draw mode back: set pixels
@@ -601,8 +610,9 @@ GRMOD                           ; draw mode X: 0 set pixels, 3 XOR
 RTN                             ; return
 @
 @ ---- The 6-month view: the title, then six months, three across and two down ----
-@ Title "Mmm YYYY - Mmm YYYY" in GRFNT 20 (LBL 77, months 0 and 5), then GRFNT 10 (6 px a character): columns
-@ 18 px, rows 11 px, blocks 134 px apart, their tops at rows 203 and 112, above the menu.
+@ The half year of the month in R11: January-June or July-December. Title "Mmm YYYY - Mmm YYYY" in GRFNT 20
+@ (LBL 77, months R18 and R18 + 5), then GRFNT 10 (6 px a character): columns 18 px, rows 11 px, blocks 134 px
+@ apart, their tops at rows 203 and 112, above the menu.
 LBL 50                          ; :SIXVIEW:
 CLLCD                           ; clear the screen
 0                               ; draw mode: set pixels
@@ -610,16 +620,29 @@ GRMOD                           ; draw mode X: 0 set pixels, 3 XOR
 20                              ; the standard font
 GRFNT                           ; ATEXT font X: 20 standard, 10 tiny
 116                             ; x of the title
-STO 31                          ; R31 x where the next text goes
+STO 31                          ; R31 x where the next text goes; the row of the next week
 0                               ; the first month
+XEQ 70                          ; -> :MONTHDATA:
+@
+@ ---- R18 = -((month - 1) mod 6): the months back to January or July ----
+RCL 15                          ; R15 month (1-12) of the month being drawn
+1
+-
+6                               ; months since January or July
+MOD
+-1                              ; back to the first of them
+×
+STO 18                          ; R18 6 MON: months from R11 back to January or July (0 to -5)
 XEQ 70                          ; -> :MONTHDATA:
 XEQ 77                          ; -> :MMMYYYY:
 " - "                           ; between the two months of the title
 220
-RCL 31                          ; R31 x where the next text goes
+RCL 31                          ; R31 x where the next text goes; the row of the next week
 ATEXT Z                         ; draw text Z at row Y, x = X; X = the x after it
-STO 31                          ; R31 x where the next text goes
+STO 31                          ; R31 x where the next text goes; the row of the next week
+RCL 18                          ; R18 6 MON: months from R11 back to January or July (0 to -5)
 5                               ; the sixth month
++
 XEQ 70                          ; -> :MONTHDATA:
 XEQ 77                          ; -> :MMMYYYY:
 10                              ; the tiny font
@@ -648,6 +671,7 @@ DO 07                           ; loop 07
   -
   STO 37                        ; R37 6 MON: top row of the block
   RCL 35                        ; R35 6 MON: block 0-5
+  RCL+ 18                       ; R18 6 MON: months from R11 back to January or July (0 to -5)
   XEQ 70                        ; -> :MONTHDATA:
   "_ January  February  March    April     May      June     July    August September October  November December"  ; the names, 9 characters, centred
   STO 29                        ; R29 text being built
@@ -659,78 +683,86 @@ DO 07                           ; loop 07
   +
   ATEXT Z                       ; draw text Z at row Y, x = X; X = the x after it
 @
-@ ---- Its weekday header ----
-  7                             ; 7 day names
-  STO 23                        ; R23 loop counter
-  DO 08                         ; loop 08
-    RCL 23                      ; R23 loop counter
-    XEQ 79                      ; -> :DAYNAME:
-    RCL 37                      ; R37 6 MON: top row of the block
-    11
-    -
-    RCL 23                      ; R23 loop counter
-    18
-    ×
-    RCL+ 36                     ; R36 6 MON: x of the block
-    16
-    -
-    ATEXT Z                     ; draw text Z at row Y, x = X; X = the x after it
-    DSE 23                      ; R23 - 1; true while > 0 (loop counter)
-  WHILE 08                      ; test above false: out of loop 08
-  ENDDO 08                      ; back to DO 08
+@ ---- Its weekday header: one ATEXT, 20 characters from the names in R29 (3 characters each, 18 px) ----
+  "Sa Su Mo Tu We Th Fr Sa Su Mo Tu We Th Fr"  ; the day names from Saturday, 3 characters each
+  STO 29                        ; R29 text being built
+  RCL 17                        ; R17 first day of the week (1 Mon .. 7 Sun)
+  1
+  +
+  7                             ; mod 7: 0 Sa .. 6 Fr
+  MOD
+  3
+  ×
+  1
+  +
+  20                            ; 7 names, 20 characters
+  αMID 29                       ; X = X characters of R29 from character Y
+  RCL 37                        ; R37 6 MON: top row of the block
+  11
+  -
+  RCL 36                        ; R36 6 MON: x of the block
+  2
+  +
+  ATEXT Z                       ; draw text Z at row Y, x = X; X = the x after it
 @
-@ ---- Its days, from the last down to the 1st: " 7" and "17" right-align in the tiny font ----
+@ ---- Its days: one ATEXT a week, as in the month view, with 3 characters (18 px) a day ----
+@ The week is the 21 characters from 3 x (7 x week + 6 - column of the 1st) + 1, drawn 4 px left of the block.
+  "                    1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31"  ; 6 empty cells, then the days, 3 characters each
+  STO 29                        ; R29 text being built
   RCL 21                        ; R21 days in the month being drawn
-  STO 23                        ; R23 loop counter
+  3
+  ×
+  18                            ; + the 6 empty cells
+  +
+  STO 19                        ; R19 counter while drawing a box; the length of the day text
+  αLEFT 29                      ; X = the first X characters of R29
+  STO 29                        ; R29 text being built
+  19                            ; 3 x 6 + 1: the first character of column 0
+  RCL 22                        ; R22 column of its 1st (0-6)
+  3
+  ×
+  -
+  STO 23                        ; R23 loop counter; where the next week starts in the day text
+  RCL 37                        ; R37 6 MON: top row of the block
+  22
+  -
+  STO 31                        ; R31 x where the next text goes; the row of the next week
   DO 09                         ; loop 09
-    RCL 23                      ; R23 loop counter
-    RCL+ 22                     ; R22 column of its 1st (0-6)
-    1
+    RCL 23                      ; R23 loop counter; where the next week starts in the day text
+    21                          ; a week: 21 characters
+    αMID 29                     ; X = X characters of R29 from character Y
+    RCL 31                      ; R31 x where the next text goes; the row of the next week
+    RCL 36                      ; R36 6 MON: x of the block
+    4                           ; 4 px left of the block
     -
-    STO 33                      ; R33 cell number; a week number; the menu line pattern
-    RCL 23                      ; R23 loop counter
-    90
-    +
-    100
-    ÷
-    IP
-    6                           ; 6 px further left with two digits
-    ×
-    RCL 33                      ; R33 cell number; a week number; the menu line pattern
-    7
-    MOD
-    18
-    ×
-    RCL+ 36                     ; R36 6 MON: x of the block
-    2
-    +
-    X<>Y
-    -
-    STO 31                      ; R31 x where the next text goes
-    RCL 23                      ; R23 loop counter
-    XEQ 80                      ; -> :NUMTEXT:
-    RCL 37                      ; R37 6 MON: top row of the block
-    22
-    -
-    RCL 33                      ; R33 cell number; a week number; the menu line pattern
-    7
-    ÷
-    IP
-    11
-    ×
-    -
-    RCL 31                      ; R31 x where the next text goes
     ATEXT Z                     ; draw text Z at row Y, x = X; X = the x after it
-    RCL 20                      ; R20 day 0 of the month being drawn (JDN of its 1st - 1)
-    RCL+ 23                     ; R23 loop counter
-    RCL 10                      ; R10 today (JDN)
-    X=Y?                        ; today?
-    IF 18                       ; test above true: on; false: to ELSE / ENDIF 18
-      XEQ 55                    ; -> :MINITODAY:
-    ENDIF 18                    ; end of IF 18
-    DSE 23                      ; R23 - 1; true while > 0 (loop counter)
+    21                          ; the next week
+    STO+ 23                     ; R23 loop counter; where the next week starts in the day text
+    11                          ; 11 px lower
+    STO- 31                     ; R31 x where the next text goes; the row of the next week
+    RCL 19                      ; R19 counter while drawing a box; the length of the day text
+    RCL 23                      ; R23 loop counter; where the next week starts in the day text
+    X≤Y?                        ; more days?
   WHILE 09                      ; test above false: out of loop 09
   ENDDO 09                      ; back to DO 09
+@
+@ ---- Today, when it is in this month (as in the month view): its box (LBL 55) ----
+  RCL 10                        ; R10 today (JDN)
+  RCL- 20                       ; R20 day 0 of the month being drawn (JDN of its 1st - 1)
+  STO 33                        ; R33 cell number; a week number; the menu line pattern
+  RCL 21                        ; R21 days in the month being drawn
+  1
+  +
+  RCL- 33                       ; R33 cell number; a week number; the menu line pattern
+  RCL× 33                       ; R33 cell number; a week number; the menu line pattern
+  X>0?                          ; today in this month?
+  IF 18                         ; test above true: on; false: to ELSE / ENDIF 18
+    RCL 22                      ; R22 column of its 1st (0-6)
+    1
+    -
+    STO+ 33                     ; R33 cell number; a week number; the menu line pattern
+    XEQ 55                      ; -> :MINITODAY:
+  ENDIF 18                      ; end of IF 18
 @
 @ ---- The next block ----
   1
@@ -742,10 +774,10 @@ WHILE 07                        ; test above false: out of loop 07
 ENDDO 07                        ; back to DO 07
 RTN                             ; return
 @
-@ ---- Today in 6 MON: an 11 x 14 box XOR'd over the digits ----
+@ ---- Today in 6 MON: an 11 x 14 box XOR'd over the digits (2 columns a pass) ----
 LBL 55                          ; :MINITODAY:
-14                              ; 14 columns
-STO 19                          ; R19 counter while drawing a box
+7                               ; 14 columns, 2 a pass
+STO 19                          ; R19 counter while drawing a box; the length of the day text
 3                               ; draw mode: XOR
 GRMOD                           ; draw mode X: 0 set pixels, 3 XOR
 RCL 37                          ; R37 6 MON: top row of the block
@@ -771,7 +803,8 @@ RCL 36                          ; R36 6 MON: x of the block
 +
 DO 10                           ; loop 10
   AGRAPH 38                     ; R38 (11 ones) at row Y, x = X; then X + 1
-  DSE 19                        ; R19 - 1; true while > 0 (counter while drawing a box)
+  AGRAPH 38                     ; R38 (11 ones) at row Y, x = X; then X + 1
+  DSE 19                        ; R19 - 1; true while > 0 (counter while drawing a box; the length of the day text)
 WHILE 10                        ; test above false: out of loop 10
 ENDDO 10                        ; back to DO 10
 0                               ; draw mode back: set pixels
@@ -793,15 +826,15 @@ RCL 15                          ; R15 month (1-12) of the month being drawn
 3
 αLEFT 29                        ; X = the first X characters of R29
 220                             ; the title's row
-RCL 31                          ; R31 x where the next text goes
+RCL 31                          ; R31 x where the next text goes; the row of the next week
 ATEXT Z                         ; draw text Z at row Y, x = X; X = the x after it
-STO 31                          ; R31 x where the next text goes
+STO 31                          ; R31 x where the next text goes; the row of the next week
 RCL 16                          ; R16 year of the month being drawn
 XEQ 80                          ; -> :NUMTEXT:
 220                             ; the title's row
-RCL 31                          ; R31 x where the next text goes
+RCL 31                          ; R31 x where the next text goes; the row of the next week
 ATEXT Z                         ; draw text Z at row Y, x = X; X = the x after it
-STO 31                          ; R31 x where the next text goes
+STO 31                          ; R31 x where the next text goes; the row of the next week
 RTN                             ; return
 @
 @ ---- Name of month X: 9 characters from the table in R29 ----
@@ -847,7 +880,7 @@ RTN                             ; return
 @
 @ ---- The softkey menu on the bottom line ----
 @ Six labels in GRFNT 20 on row 1 (the rule key shows ISO, ME or US), a line on row 21 (AGRAPH of 1#2, 400
-@ columns: AGRAPH takes a binary integer only), five separators at x = IP(66.5 x k), then the keys that are on
+@ columns, 8 a pass: AGRAPH takes a binary integer only), five separators at x = IP(66.5 x k), then the keys that are on
 @ in reverse video: the view in use and WEEK#.
 LBL 60                          ; :MENU:
 0                               ; draw mode: set pixels
@@ -893,25 +926,32 @@ ATEXT Z                         ; draw text Z at row Y, x = X; X = the x after i
 ATEXT Z                         ; draw text Z at row Y, x = X; X = the x after it
 1#2                             ; one pixel
 STO 33                          ; R33 cell number; a week number; the menu line pattern
-400                             ; 400 columns
-STO 23                          ; R23 loop counter
+50                              ; 400 columns, 8 a pass
+STO 23                          ; R23 loop counter; where the next week starts in the day text
 21                              ; row 21
 0
 DO 11                           ; loop 11
   AGRAPH 33                     ; R33 (1 pixel) at row Y, x = X; then X + 1
-  DSE 23                        ; R23 - 1; true while > 0 (loop counter)
+  AGRAPH 33                     ; R33 (1 pixel) at row Y, x = X; then X + 1
+  AGRAPH 33                     ; R33 (1 pixel) at row Y, x = X; then X + 1
+  AGRAPH 33                     ; R33 (1 pixel) at row Y, x = X; then X + 1
+  AGRAPH 33                     ; R33 (1 pixel) at row Y, x = X; then X + 1
+  AGRAPH 33                     ; R33 (1 pixel) at row Y, x = X; then X + 1
+  AGRAPH 33                     ; R33 (1 pixel) at row Y, x = X; then X + 1
+  AGRAPH 33                     ; R33 (1 pixel) at row Y, x = X; then X + 1
+  DSE 23                        ; R23 - 1; true while > 0 (loop counter; where the next week starts in the day text)
 WHILE 11                        ; test above false: out of loop 11
 ENDDO 11                        ; back to DO 11
 5                               ; 5 separators
-STO 23                          ; R23 loop counter
+STO 23                          ; R23 loop counter; where the next week starts in the day text
 DO 12                           ; loop 12
   2
-  RCL 23                        ; R23 loop counter
+  RCL 23                        ; R23 loop counter; where the next week starts in the day text
   66.5                          ; at x = 66, 133, 199, 266, 332
   ×
   IP
   AGRAPH 27                     ; R27 (18 ones) at row Y, x = X; then X + 1
-  DSE 23                        ; R23 - 1; true while > 0 (loop counter)
+  DSE 23                        ; R23 - 1; true while > 0 (loop counter; where the next week starts in the day text)
 WHILE 12                        ; test above false: out of loop 12
 ENDDO 12                        ; back to DO 12
 RCL 12                          ; R12 view: 0 MONTH, 1 6 MON
@@ -928,18 +968,19 @@ IF 19                           ; test above true: on; false: to ELSE / ENDIF 19
 ENDIF 19                        ; end of IF 19
 RTN                             ; return
 @
-@ ---- A key in reverse video: a 62 x 18 box XOR'd at x = X, row 2 ----
+@ ---- A key in reverse video: a 62 x 18 box XOR'd at x = X, row 2 (2 columns a pass) ----
 LBL 62                          ; :KEYBOX:
-STO 31                          ; R31 x where the next text goes
-62                              ; 62 columns
-STO 19                          ; R19 counter while drawing a box
+STO 31                          ; R31 x where the next text goes; the row of the next week
+31                              ; 62 columns, 2 a pass
+STO 19                          ; R19 counter while drawing a box; the length of the day text
 3                               ; draw mode: XOR
 GRMOD                           ; draw mode X: 0 set pixels, 3 XOR
 2
-RCL 31                          ; R31 x where the next text goes
+RCL 31                          ; R31 x where the next text goes; the row of the next week
 DO 13                           ; loop 13
   AGRAPH 27                     ; R27 (18 ones) at row Y, x = X; then X + 1
-  DSE 19                        ; R19 - 1; true while > 0 (counter while drawing a box)
+  AGRAPH 27                     ; R27 (18 ones) at row Y, x = X; then X + 1
+  DSE 19                        ; R19 - 1; true while > 0 (counter while drawing a box; the length of the day text)
 WHILE 13                        ; test above false: out of loop 13
 ENDDO 13                        ; back to DO 13
 0                               ; draw mode back: set pixels

@@ -7,15 +7,15 @@ your calculator's week rule is set (ISO, US or ME), and it can show the week num
 Load CAL47 and press XEQ CAL47. It starts with one month and the week numbers off (WEEK# or 1 turns them on).
 The six keys under the screen are a menu:
   MONTH     one month, large
-  6 MON     six months: three across and two down, the range in the title
+  6 MON     six months: January-June or July-December, three across and two down
   WEEK#     week numbers on / off (shown in the month view: the 6-month view has no room for them)
   ISO       the week rule, in turn ISO (Monday first) -> US (Sunday first) -> ME (Saturday first). The label
             shows the rule in use. This is your calculator's own setting, so it stays as you leave it.
   TODAY     back to this month
   END       the end
 The other keys:
-  UP DOWN   (or 4 6) the previous / next month; in 6 MON the window moves one month
-  8 2       the previous / next year; in 6 MON six months back / forward
+  UP DOWN   (or 4 6) the previous / next month; in 6 MON the previous / next half year
+  8 2       the previous / next year
   5         back to today
   1         week numbers on / off
   0 EXIT    the end

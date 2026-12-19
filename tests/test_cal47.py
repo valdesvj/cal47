@@ -179,6 +179,8 @@ def mon_pixels(y, m, today, rule):
     return want
 
 def check_six(frame, y, m, today, rule):
+    """The 6-month view of month y/m: the half year that holds it, January-June or July-December."""
+    m -= (m - 1) % 6
     ps = set(frame)
     got = {p for p in ps if p[0] >= 22}
     assert got == mon_pixels(y, m, today, rule), ('6-month view', y, m, rule)
@@ -249,10 +251,10 @@ if __name__ == '__main__':
         for k in keys[:-1]:
             (y, m), six = st['ym'], st['view'] == 1
             step = lambda n: (lambda t: (t // 12, t % 12 + 1))(y * 12 + m - 1 + n)
-            if k in (UP, K4): st['ym'] = step(-1)
-            elif k in (DN, K6): st['ym'] = step(1)
-            elif k == K8: st['ym'] = step(-6 if six else -12)
-            elif k == K2: st['ym'] = step(6 if six else 12)
+            if k in (UP, K4): st['ym'] = step(-6 if six else -1)
+            elif k in (DN, K6): st['ym'] = step(6 if six else 1)
+            elif k == K8: st['ym'] = step(-12)
+            elif k == K2: st['ym'] = step(12)
             elif k in (K5, F5): st['ym'] = (2026, 12)
             elif k in (K1, F3): st['w'] = 1 - st['w']
             elif k == F1: st['view'] = 0
@@ -270,7 +272,7 @@ if __name__ == '__main__':
         assert not any(k for k in c.reg if k.isdigit() and 10 <= int(k) <= 38), 'registers left'
         assert c.grmod == 0 and c.grfnt == 20
         if out and rule == 1.4:
-            png(c.frames[1], os.path.join(out, 'cal47_6mon.png'))        # 6 MON, Dec 2026 - May 2027
+            png(c.frames[1], os.path.join(out, 'cal47_6mon.png'))        # 6 MON, Jul 2026 - Dec 2026
             png(c.frames[10], os.path.join(out, 'cal47_6mon_us.png'))    # after the rule key: US
             png(c.frames[12], os.path.join(out, 'cal47_menu_weeks.png')) # MONTH with WEEK# on (US)
     print('CAL47: %d screens checked against calref (ISO, US, ME rules), stack and registers restored' % n)

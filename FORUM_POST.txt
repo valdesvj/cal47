@@ -1,4 +1,4 @@
-CAL 47 v2.1: a calendar for the C47 / R47
+CAL 47 v2.2: a calendar for the C47 / R47
 
 A calendar like the Unix cal command: one month in large digits or six months at a time, today in reverse
 video, week numbers on or off. The week starts on Monday, Sunday or Saturday, following the calculator's week
@@ -6,15 +6,15 @@ rule (ISO, US or ME). A menu on the six softkeys: MONTH | 6 MON | WEEK# | ISO | 
 
 Keys:
 - F1-F6 (softkeys): MONTH, 6 MON, WEEK# (week numbers on / off), ISO / US / ME (the week rule), TODAY, END
-- UP / DOWN or 4 / 6: previous / next month (in 6 MON the window moves one month)
-- 8 / 2: previous / next year (in 6 MON six months back / forward)
+- UP / DOWN or 4 / 6: previous / next month (in 6 MON the previous / next half year)
+- 8 / 2: previous / next year
 - 5: back to today
 - 1: week numbers on / off
 - 0 or EXIT: end
 On the R47 the arrows are one row lower, so use CAL47_R47.p47u there; 4 and 6 work on both.
 
-New in 2.1: the week numbers now come from the calculator's own WOY. The program is written with the
-structured commands (no GTO) and takes all its dates from the firmware. 2,336 bytes.
+New in 2.2: 6 MON shows a half year, January-June or July-December, and the arrows move by half years. The screens draw faster: one text per week instead of one per day (about 3 to 5 times fewer steps). Since 2.1 the week numbers come from the calculator's own WOY. The program is written with the
+structured commands (no GTO) and takes all its dates from the firmware. 2,770 bytes.
 
 To use it: copy CAL47.p47u (C47) or CAL47_R47.p47u (R47) to PROGRAMS, READP, XEQ CAL47. Your stack comes back
 at the end.
