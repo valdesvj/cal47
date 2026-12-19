@@ -22,9 +22,9 @@ The other keys:
 R47: the arrows are one row lower on the R47; use the R47 file (CAL47_R47), or 4 and 6 on either model.
 
 ---- What it changes on your calculator ----
-Your stack (X, Y, Z, T) is given back at the end. Registers R10-R38 are used and cleared at the end; R00-R09 and
-R39-R99 are not touched. No flags are used. GRFNT 20 and GRMOD 0 are set at the end, and your word size (WSIZE)
-is given back. The week rule changes only if you press the rule key.
+Your stack (X, Y, Z, T) is given back at the end. Registers R10-R38 are used and cleared at the end;
+R00-R09 and R39-R99 are not touched. No flags are used. GRFNT 20 and GRMOD 0 are set at the end, and your
+word size (WSIZE) is given back. The week rule changes only if you press the rule key.
 
 ---- Programs and labels ----
 One program, CAL47, with one global label: CAL47. Every routine inside is a local label (LBL 04-80), called

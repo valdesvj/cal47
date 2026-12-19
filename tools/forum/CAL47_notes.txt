@@ -2,10 +2,15 @@
 # '## <step> | <name>' starts the comment block put before that step (a LBL of CAL47.txt); the name is given
 # after ';' on the LBL and on every XEQ to it. '## <label> > <step>[ #n] |' puts a block before the first (or
 # n-th) such step inside the routine of that label. '## REGISTERS' names the registers, given after ';' on each
-# STO, STO+ and STO- step. '## KEYS' names the key codes compared in the key routine (LBL 04). Lines starting
-# with '#' are notes for this file only.
+# STO, RCL, RCL+, RCL-, DSE step. '## KEYS' names the key codes compared in the key routine (LBL 04). '## OPS'
+# says what a command does ('<step> | <comment>', on every such step); '## INLINE' gives one step its own comment
+# ('<label> > <step>[ #n] | <comment>'). Lines starting with '#' are notes for this file only.
 
 ## REGISTERS
+.00 your X
+.01 your Y
+.02 your Z
+.03 your T
 10 today (JDN)
 11 JDN of the 1st of the month shown (the first month in 6 MON)
 12 view: 0 MONTH, 1 6 MON
@@ -56,8 +61,8 @@
 ---- CAL47: the calendar ----
 The only global label. Written with the C47's structured commands (IF ELSE ENDIF, DO WHILE ENDDO, REPEAT
 UNTIL): there is no GTO. All dates come from the firmware: Date→ⅅ (today), ⅅ→J and J→ⅅℸ (Julian day number
-and date), DAY, MONTH, YEAR, WDAY, the week number WOY and the week rule WOY#. A month is kept as the JDN of its 1st, so the
-calculator's date format (YMD, DMY, MDY) never matters.
+and date), DAY, MONTH, YEAR, WDAY, the week number WOY and the week rule WOY#. A month is kept as the JDN of
+its 1st, so the calculator's date format (YMD, DMY, MDY) never matters.
 X, Y, Z and T go to the local registers R.00-R.03 and come back at the end, so your stack is kept.
 
 ## LBL "CAL47" > 10.29 |
@@ -87,31 +92,31 @@ waiting. LBL 04 then does what the key says and sets R34: 0 (a key CAL47 doesn't
 Each test compares R14 with the codes of one action. Several keys for one action are tested together: the
 product (R14 - a)(R14 - b)(R14 - c) is 0 when R14 is any of them. Only one action can match.
 
-## LBL 04 > X=0? |
+## LBL 04 > RCL 14 |
 ---- UP, 4 (and 75): one month back ----
 
-## LBL 04 > X=0? #2 |
+## LBL 04 > RCL 14 #4 |
 ---- DOWN, 6 (and 85): one month forward ----
 
-## LBL 04 > 53 |
+## LBL 04 > RCL 14 #7 |
 ---- 8: a year back in the month view, six months back in 6 MON: 6 x view - 12 months ----
 
-## LBL 04 > 73 |
+## LBL 04 > RCL 14 #8 |
 ---- 2: a year or six months forward: 12 - 6 x view months ----
 
-## LBL 04 > 63 |
+## LBL 04 > RCL 14 #9 |
 ---- 5, F5 TODAY: back to this month ----
 
-## LBL 04 > 72 |
+## LBL 04 > RCL 14 #11 |
 ---- 1, F3 WEEK#: week numbers on / off ----
 
-## LBL 04 > 11 |
+## LBL 04 > RCL 14 #13 |
 ---- F1 MONTH, F2 6 MON: the view ----
 
-## LBL 04 > 14 |
+## LBL 04 > RCL 14 #15 |
 ---- F4: the next week rule ----
 
-## LBL 04 > 81 |
+## LBL 04 > RCL 14 #16 |
 ---- 0, EXIT, F6 END: the end ----
 
 ## LBL 40 | :MOVE:
@@ -217,3 +222,138 @@ in reverse video: the view in use and WEEK#.
 
 ## LBL 62 | :KEYBOX:
 ---- A key in reverse video: a 62 x 18 box XOR'd at x = X, row 2 ----
+
+## OPS
+LocR 4 | 4 local registers, R.00-R.03
+R-CLR | clear the registers of X (10.29: 29 from R10)
+WSIZE# | your word size
+WSIZE 64 | 64 bits for the AGRAPH patterns
+WSIZE IND 28 | your word size back (R28)
+111111111111111111#2 | 18 ones: a column of 18 pixels
+11111111111#2 | 11 ones: a column of 11 pixels
+1#2 | one pixel
+Date→ⅅ | today's date
+ⅅ→J | date -> Julian day number
+→REAL | as a real number
+J→ⅅℸ | JDN -> its date in Y, a time in X
+DAY | day of the month of the date
+MONTH | month (1-12) of the date
+YEAR | year of the date
+WDAY | weekday of the date: 1 Mon .. 7 Sun
+WOY | week number of the date, by the calculator's rule
+WOY# | the calculator's week rule: ISO 1.4, US 7.6, ME 6.5
+WOYUS | rule: US (Sunday first)
+WOYME | rule: ME (Saturday first)
+WOYISO | rule: ISO (Monday first)
+PAUSE 50 | show the screen; a key ends it
+KEY? 14 | true while no key; else its code to R14
+CLLCD | clear the screen
+GRFNT | ATEXT font X: 20 standard, 10 tiny
+GRMOD | draw mode X: 0 set pixels, 3 XOR
+ATEXT Z | draw text Z at row Y, x = X; X = the x after it
+AGRAPH 27 | R27 (18 ones) at row Y, x = X; then X + 1
+AGRAPH 33 | R33 (1 pixel) at row Y, x = X; then X + 1
+AGRAPH 38 | R38 (11 ones) at row Y, x = X; then X + 1
+αSL 29 | R29 without its first X characters
+αLEFT 29 | X = the first X characters of R29
+αIP 29 | R29 + the integer part of X, as text
+"_January  February March    April    May      June     July     August   SeptemberOctober  November December " | the month names, 9 characters each
+"_ January  February  March    April     May      June     July    August September October  November December" | the names, 9 characters, centred
+"_JanFebMarAprMayJunJulAugSepOctNovDec" | the short month names
+"_SaSuMoTuWeThFr" | the day names from Saturday
+"Wk" | the week column's title
+" - " | between the two months of the title
+"_ISOME US " | the rule names, 3 characters each
+RTN | return
+
+## INLINE
+LBL "CAL47" > X=0? | month view?
+LBL "CAL47" > X≠0? | a key that does something?
+LBL "CAL47" > X=Y? | R34 = 1: draw again?
+LBL "CAL47" > 10.29 | R10, 29 registers
+LBL "CAL47" > 20 | the standard font
+LBL "CAL47" > 0 | draw mode: set pixels
+LBL 04 > 0 | nothing done yet
+LBL 04 > X=0? | one of UP, 4, 75?
+LBL 04 > -1 | one month back
+LBL 04 > X=0? #2 | one of DOWN, 6, 85?
+LBL 04 > 1 | one month forward
+LBL 04 > X=Y? | key 8?
+LBL 04 > X=Y? #2 | key 2?
+LBL 04 > X=0? #3 | 5 or F5?
+LBL 04 > X=0? #4 | 1 or F3?
+LBL 04 > X=Y? #3 | F1?
+LBL 04 > 0 #2 | the month view
+LBL 04 > X=Y? #4 | F2?
+LBL 04 > 1 #2 | the 6-month view
+LBL 04 > X=Y? #5 | F4?
+LBL 04 > X=0? #5 | 0, EXIT or F6?
+LBL 04 > 2 | END
+LBL 41 > 1 | draw again
+LBL 46 > 1 | 1 - weeks: on <-> off
+LBL 49 > X=Y? | ISO now?
+LBL 49 > X=Y? #2 | US now?
+LBL 49 > X=Y? #3 | ME now?
+LBL 26 > IP | the first day of the week
+LBL 23 > 30.44 | days in a month, on average
+LBL 23 > 15 | + 15 days: mid-month
+LBL 22 > ENTER | keep the JDN
+LBL 22 > - | JDN - day: the day before the 1st
+LBL 70 > STO 20 | R20 = its 1st for now (day 0 at the end)
+LBL 70 > MOD | column of the 1st (0-6)
+LBL 70 > RCL 20 | R20: its 1st
+LBL 70 > 31 | the 1st + 31: in the next month
+LBL 70 > RCL- 20 | the next 1st - this 1st: days
+LBL 70 > 1 | the 1st - 1: day 0
+LBL 30 > 0 | draw mode: set pixels
+LBL 30 > 20 | the standard font
+LBL 30 > 20 #2 | 20 px more with the week column
+LBL 30 > 60 | x of the first column without it
+LBL 30 > 0 #2 | this month
+LBL 30 > 212 | the title's row
+LBL 30 > 212 #2 | the title's row
+LBL 30 > 7 | 7 day names
+LBL 30 > 186 | the header's row
+LBL 30 > X≠0? | week numbers on?
+LBL 30 > 90 | IP((day + 90) / 100): 1 with two digits
+LBL 30 > 8 | 8 px further left
+LBL 30 > 162 | row of the first line, 24 px each
+LBL 30 > X=Y? | today?
+LBL 30 > X≠0? #2 | week numbers on?
+LBL 30 > 7 #5 | 7 days a row
+LBL 30 > 90 #2 | 1 with two digits
+LBL 30 > 186 #3 | the first line, 24 px each
+LBL 35 > 24 | 24 columns
+LBL 35 > 3 | draw mode: XOR
+LBL 35 > 0 | draw mode back: set pixels
+LBL 50 > 0 | draw mode: set pixels
+LBL 50 > 20 | the standard font
+LBL 50 > 116 | x of the title
+LBL 50 > 0 #2 | the first month
+LBL 50 > 5 | the sixth month
+LBL 50 > 10 | the tiny font
+LBL 50 > 0 #3 | block 0
+LBL 50 > 134 | blocks 134 px apart
+LBL 50 > 203 | top row of the first line of blocks
+LBL 50 > 7 | 7 day names
+LBL 50 > 6 | 6 px further left with two digits
+LBL 50 > X=Y? | today?
+LBL 50 > X<Y? | block < 6?
+LBL 55 > 14 | 14 columns
+LBL 55 > 3 | draw mode: XOR
+LBL 55 > 0 | draw mode back: set pixels
+LBL 77 > 220 | the title's row
+LBL 77 > 220 #2 | the title's row
+LBL 79 > 7 | mod 7: 0 Sa .. 6 Fr
+LBL 80 > " " | a space, then the number
+LBL 60 > 0 | draw mode: set pixels
+LBL 60 > 20 | the standard font
+LBL 60 > 400 | 400 columns
+LBL 60 > 21 | row 21
+LBL 60 > 5 | 5 separators
+LBL 60 > 66.5 | at x = 66, 133, 199, 266, 332
+LBL 60 > X≠0? | WEEK# on?
+LBL 60 > 136 | x of WEEK#
+LBL 62 > 62 | 62 columns
+LBL 62 > 3 | draw mode: XOR
+LBL 62 > 0 | draw mode back: set pixels
