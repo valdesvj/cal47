@@ -3,10 +3,10 @@
 @ Version: 1.0.0
 @ Source:  https://github.com/valdesvj/cal47
 @ Model:   C47 (for the R47: CAL47_R47.p47u)
-@ Tested:  C47 simulators only: tests/test_cal47.py (Python simulator, 357 screens) and tests/test_cal47_fw.py
+@ Tested:  C47 simulators only: tests/test_cal47.py (Python simulator, 360 screens) and tests/test_cal47_fw.py
 @ Tested:  (t47, the c43 firmware simulator, 63 screens), pixel for pixel against python/calref.py, whose dates
 @ Tested:  match Python's calendar 1583-2600; not yet run on a calculator
-@ Input:   none: XEQ 'CAL' (or 'CALW' with week numbers), then the softkeys and keys
+@ Input:   none: XEQ 'CAL47', then the softkeys and keys
 @ Output:  the calendar; at the end your stack as before
 @
 @ ---- What it is ----
@@ -15,7 +15,7 @@
 @ your calculator's week rule is set (ISO, US or ME), and it can show the week number of each row.
 @
 @ ---- How to use it ----
-@ Load CAL47 and press XEQ CAL (or XEQ CALW to start with the week numbers on).
+@ Load CAL47 and press XEQ CAL47. It starts with one month and the week numbers off (WEEK# or 1 turns them on).
 @ The six keys under the screen are a menu:
 @   MONTH     one month, large
 @   6 MON     six months: three across and two down, the range in the title
@@ -38,19 +38,27 @@
 @ is given back. The week rule changes only if you press the rule key.
 @
 @ ---- Programs and labels ----
-@ One program, CAL47, with two global labels: CAL and CALW. Every routine inside is a local label (LBL 01-90).
-@ It uses ATEXT and GRFNT (firmware 00.109.05 or later), AGRAPH, KEY? and the week rule commands WOY#, WOYISO,
-@ WOYUS and WOYME. The week numbers are computed by the program itself (the firmware's WOY is wrong in some years
-@ under the ISO and ME rules until c43 merge request !2139).
+@ One program, CAL47, with one global label: CAL47. Every routine inside is a local label (LBL 04-80), called
+@ with XEQ. It is written with the C47's structured commands (IF ELSE ENDIF, DO WHILE ENDDO, REPEAT UNTIL), so
+@ there is no GTO; the listing below is indented by structure.
+@ All dates come from the firmware: Date→ⅅ, ⅅ→J, J→ⅅℸ, DAY, MONTH, YEAR, WDAY and the week rule commands WOY#,
+@ WOYISO, WOYUS and WOYME. A month is kept as the Julian day number of its 1st, so your date format (YMD, DMY,
+@ MDY) does not matter, and the calendar follows your Julian / Gregorian setting. Only the week numbers are
+@ computed by the program (the firmware's WOY is wrong in some years under the ISO and ME rules until c43 merge
+@ request !2139).
+@ It also uses ATEXT and GRFNT (firmware 00.109.05 or later), AGRAPH and KEY?.
 @
 @ ---- Technical notes ----
 @ The registers are named after ";" on each STO, the labels on each LBL, XEQ and GTO.
 @
 
-@ ---- CAL: the calendar, week numbers off ----
+@ ---- CAL47: the calendar ----
+@ The only global label. Written with the C47's structured commands (IF ELSE ENDIF, DO WHILE ENDDO, REPEAT
+@ UNTIL): there is no GTO. All dates come from the firmware: Date→ⅅ (today), ⅅ→J and J→ⅅℸ (Julian day number
+@ and date), DAY, MONTH, YEAR, WDAY, and the week rule WOY#. A month is kept as the JDN of its 1st, so the
+@ calculator's date format (YMD, DMY, MDY) never matters.
 @ X, Y, Z and T go to the local registers R.00-R.03 and come back at the end, so your stack is kept.
-@ 0 = week numbers off.
-LBL "CAL"                       ; CAL
+LBL "CAL47"                     ; CAL47
 LocR 4
 STO R.00
 R↓
@@ -59,30 +67,13 @@ R↓
 STO R.02
 R↓
 STO R.03
-0
-GTO 01                          ; -> :START:
-@
-@ ---- CALW: the same, week numbers on (cal -w) ----
-LBL "CALW"                      ; CALW
-LocR 4
-STO R.00
-R↓
-STO R.01
-R↓
-STO R.02
-R↓
-STO R.03
-1
 @
 @ ---- Start ----
-@ R10-R38 cleared (R-CLR 10.29: 29 registers from R10). The key codes of the arrows (change 51 / 61 to 61 / 71
-@ for an R47), your word size kept in R28, then WSIZE 64 for the AGRAPH patterns. Today as a Julian day number,
-@ then the week rule (LBL 26).
-LBL 01                          ; :START:
+@ R10-R38 cleared (R-CLR 10.29: 29 registers from R10), so the view is MONTH and the week numbers are off. The
+@ key codes of the arrows (change 51 / 61 to 61 / 71 for an R47), your word size kept in R28, then WSIZE 64 for
+@ the AGRAPH patterns (binary integers).
 10.29
 R-CLR
-DROP
-STO 13                          ; R13 week numbers on (1) / off (0)
 51                              ; UP key code (C47)
 STO 25                          ; R25 key code of UP (C47 51, R47 61)
 61                              ; DOWN key code (C47)
@@ -94,221 +85,48 @@ WSIZE 64
 STO 27                          ; R27 AGRAPH pattern: 18 ones
 11111111111#2
 STO 38                          ; R38 AGRAPH pattern: 11 ones (6 MON today box)
+@
+@ ---- Today as a Julian day number, the week rule (LBL 26), and this month as the one shown (LBL 45) ----
 Date→ⅅ
 ⅅ→J
 →REAL
 STO 10                          ; R10 today (JDN)
 XEQ 26                          ; -> :READRULE:
+XEQ 45                          ; -> :TODAY:
 @
-@ ---- Today: the year and month of today become the ones shown ----
-LBL 45                          ; :TODAY:
-RCL 10
-XEQ 20                          ; -> :JDN>YMD:
-RCL 14
-STO 11                          ; R11 year shown
-RCL 15
-STO 12                          ; R12 month shown (the first month in 6 MON)
-@
-@ ---- Draw the view (LBL 30 the month, LBL 50 six months), then the menu (LBL 60) ----
-LBL 02                          ; :DRAW:
-RCL 34
-X=0?
-XEQ 30                          ; -> :MONTHVIEW:
-RCL 34
-X≠0?
-XEQ 50                          ; -> :SIXVIEW:
-XEQ 60                          ; -> :MENU:
+@ ---- The main loop: draw, wait for a key that does something, again until END ----
+@ The view: LBL 30 (one month) or LBL 50 (six months), then the menu (LBL 60).
+DO 01
+  RCL 12
+  X=0?
+  IF 01
+    XEQ 30                      ; -> :MONTHVIEW:
+  ELSE 01
+    XEQ 50                      ; -> :SIXVIEW:
+  ENDIF 01
+  XEQ 60                        ; -> :MENU:
 @
 @ ---- Wait for a key ----
-@ PAUSE 50 shows the screen and ends at a key; KEY? 19 is true (next step) when there was no key. Each key code
-@ is then compared with the ones CAL knows; any other key is ignored.
-LBL 03                          ; :KEYS:
-PAUSE 50
-KEY? 19
-GTO 03                          ; -> :KEYS:
-RCL 19
-RCL 25
-X=Y?
-GTO 41                          ; -> :MONTH-:
-RCL 19
-RCL 26
-X=Y?
-GTO 42                          ; -> :MONTH+:
-RCL 19
-62                              ; key code: key 4
-X=Y?
-GTO 41                          ; -> :MONTH-:
-RCL 19
-64                              ; key code: key 6
-X=Y?
-GTO 42                          ; -> :MONTH+:
-RCL 19
-75                              ; key code: also the previous month
-X=Y?
-GTO 41                          ; -> :MONTH-:
-RCL 19
-85                              ; key code: also the next month
-X=Y?
-GTO 42                          ; -> :MONTH+:
-RCL 19
-53                              ; key code: key 8
-X=Y?
-GTO 43                          ; -> :BACK:
-RCL 19
-73                              ; key code: key 2
-X=Y?
-GTO 44                          ; -> :FORWARD:
-RCL 19
-63                              ; key code: key 5
-X=Y?
-GTO 45                          ; -> :TODAY:
-RCL 19
-72                              ; key code: key 1
-X=Y?
-GTO 46                          ; -> :WEEKS:
-RCL 19
-82                              ; key code: key 0
-X=Y?
-GTO 90                          ; -> :END:
-RCL 19
-81                              ; key code: EXIT
-X=Y?
-GTO 90                          ; -> :END:
-RCL 19
-11                              ; key code: F1 MONTH
-X=Y?
-GTO 47                          ; -> :VMONTH:
-RCL 19
-12                              ; key code: F2 6 MON
-X=Y?
-GTO 48                          ; -> :V6MON:
-RCL 19
-13                              ; key code: F3 WEEK#
-X=Y?
-GTO 46                          ; -> :WEEKS:
-RCL 19
-14                              ; key code: F4 rule
-X=Y?
-GTO 49                          ; -> :RULE:
-RCL 19
-15                              ; key code: F5 TODAY
-X=Y?
-GTO 45                          ; -> :TODAY:
-RCL 19
-16                              ; key code: F6 END
-X=Y?
-GTO 90                          ; -> :END:
-GTO 03                          ; -> :KEYS:
-@
-@ ---- One month back (across the year when needed) ----
-LBL 41                          ; :MONTH-:
-RCL 12
-1
--
-STO 12                          ; R12 month shown (the first month in 6 MON)
-X≠0?
-GTO 02                          ; -> :DRAW:
-12
-STO 12                          ; R12 month shown (the first month in 6 MON)
-1
-STO- 11                         ; R11 year shown
-GTO 02                          ; -> :DRAW:
-@
-@ ---- One month forward ----
-LBL 42                          ; :MONTH+:
-RCL 12
-1
-+
-STO 12                          ; R12 month shown (the first month in 6 MON)
-13
-X≠Y?
-GTO 02                          ; -> :DRAW:
-1
-STO 12                          ; R12 month shown (the first month in 6 MON)
-STO+ 11                         ; R11 year shown
-GTO 02                          ; -> :DRAW:
-@
-@ ---- 8: a year back in the month view, six months back in 6 MON ----
-LBL 43                          ; :BACK:
-RCL 34
-X=0?
-GTO 38                          ; -> :YEAR-:
-RCL 12
-6
--
-STO 12                          ; R12 month shown (the first month in 6 MON)
-X>0?
-GTO 02                          ; -> :DRAW:
-12
-STO+ 12                         ; R12 month shown (the first month in 6 MON)
-LBL 38                          ; :YEAR-:
-1
-STO- 11                         ; R11 year shown
-GTO 02                          ; -> :DRAW:
-@
-@ ---- 2: a year forward in the month view, six months forward in 6 MON ----
-LBL 44                          ; :FORWARD:
-RCL 34
-X=0?
-GTO 39                          ; -> :YEAR+:
-RCL 12
-6
-+
-STO 12                          ; R12 month shown (the first month in 6 MON)
-13
-X>Y?
-GTO 02                          ; -> :DRAW:
-12
-STO- 12                         ; R12 month shown (the first month in 6 MON)
-LBL 39                          ; :YEAR+:
-1
-STO+ 11                         ; R11 year shown
-GTO 02                          ; -> :DRAW:
-@
-@ ---- F1: the month view ----
-LBL 47                          ; :VMONTH:
-0
-STO 34                          ; R34 view: 0 MONTH, 1 6 MON
-GTO 02                          ; -> :DRAW:
-@
-@ ---- F2: the 6-month view ----
-LBL 48                          ; :V6MON:
-1
-STO 34                          ; R34 view: 0 MONTH, 1 6 MON
-GTO 02                          ; -> :DRAW:
-@
-@ ---- F4: the next week rule, ISO -> US -> ME -> ISO ----
-@ It sets the calculator's own rule, then reads it again (LBL 26) and draws.
-LBL 49                          ; :RULE:
-RCL 17
-1
-X=Y?
-GTO 71                          ; -> :TO-US:
-RCL 17
-7
-X=Y?
-GTO 72                          ; -> :TO-ME:
-WOYISO
-GTO 73                          ; -> :REREAD:
-LBL 71                          ; :TO-US:
-WOYUS
-GTO 73                          ; -> :REREAD:
-LBL 72                          ; :TO-ME:
-WOYME
-LBL 73                          ; :REREAD:
-XEQ 26                          ; -> :READRULE:
-GTO 02                          ; -> :DRAW:
-@
-@ ---- 1 / F3: week numbers on / off ----
-LBL 46                          ; :WEEKS:
-1
-RCL 13
--
-STO 13                          ; R13 week numbers on (1) / off (0)
-GTO 02                          ; -> :DRAW:
+@ PAUSE 50 shows the screen and ends at a key; KEY? 14 is true while no key came, so the inner DO goes on
+@ waiting. LBL 04 then does what the key says and sets R34: 0 (a key CAL47 doesn't use: wait again, no drawing),
+@ 1 (draw again) or 2 (END).
+  REPEAT 01
+    DO 02
+      PAUSE 50
+      KEY? 14
+    WHILE 02
+    ENDDO 02
+    XEQ 04                      ; -> :KEYS:
+    RCL 34
+    X≠0?
+  UNTIL 01
+  1
+  RCL 34
+  X=Y?
+WHILE 01
+ENDDO 01
 @
 @ ---- The end: GRFNT 20, GRMOD 0, your word size back, R10-R38 cleared, your stack back ----
-LBL 90                          ; :END:
 20
 GRFNT
 0
@@ -322,175 +140,315 @@ RCL R.01
 RCL R.00
 RTN
 @
-@ ---- JDN -> year R14, month R15, day R16 (Fliegel and Van Flandern) ----
-@ Gregorian for every year. Uses R30-R32.
-LBL 20                          ; :JDN>YMD:
-68569
-+
-STO 30                          ; R30 scratch (LBL 20 / 21)
-4
-×
-146097
-÷
-IP
-STO 31                          ; R31 scratch (LBL 20)
-146097
-×
-3
-+
-4
-÷
-IP
-STO- 30                         ; R30 scratch (LBL 20 / 21)
-RCL 30
-1
-+
-4000
-×
-1461001
-÷
-IP
-STO 32                          ; R32 scratch (LBL 20 / 25)
-1461
-×
-4
-÷
-IP
-STO- 30                         ; R30 scratch (LBL 20 / 21)
-31
-STO+ 30                         ; R30 scratch (LBL 20 / 21)
-RCL 30
-80
-×
-2447
-÷
-IP
-STO 15                          ; R15 month (for LBL 21 / from LBL 20)
-2447
-×
-80
-÷
-IP
-RCL 30
-X<>Y
+@ ---- What the key in R14 does ----
+@ Each test compares R14 with the codes of one action. Several keys for one action are tested together: the
+@ product (R14 - a)(R14 - b)(R14 - c) is 0 when R14 is any of them. Only one action can match.
+LBL 04                          ; :KEYS:
+0
+STO 34                          ; R34 what the key did: 0 nothing, 1 draw again, 2 END
+RCL 14
+RCL- 25
+RCL 14
+62                              ; key code: key 4
 -
-STO 16                          ; R16 day from LBL 20; a column (x) while drawing
-RCL 15
-11
-÷
-IP
-STO 30                          ; R30 scratch (LBL 20 / 21)
-12
 ×
-RCL 15
-X<>Y
+RCL 14
+75                              ; key code: also the previous month
 -
-2
-+
-STO 15                          ; R15 month (for LBL 21 / from LBL 20)
-RCL 31
-49
--
-100
 ×
-RCL 32
-+
-RCL 30
-+
-STO 14                          ; R14 year (for LBL 21 / from LBL 20)
+@
+@ ---- UP, 4 (and 75): one month back ----
+X=0?
+IF 02
+  -1
+  XEQ 40                        ; -> :MOVE:
+ENDIF 02
+RCL 14
+RCL- 26
+RCL 14
+64                              ; key code: key 6
+-
+×
+RCL 14
+85                              ; key code: also the next month
+-
+×
+@
+@ ---- DOWN, 6 (and 85): one month forward ----
+X=0?
+IF 03
+  1
+  XEQ 40                        ; -> :MOVE:
+ENDIF 03
+RCL 14
+@
+@ ---- 8: a year back in the month view, six months back in 6 MON: 6 x view - 12 months ----
+53                              ; key code: key 8
+X=Y?
+IF 04
+  RCL 12
+  6
+  ×
+  12
+  -
+  XEQ 40                        ; -> :MOVE:
+ENDIF 04
+RCL 14
+@
+@ ---- 2: a year or six months forward: 12 - 6 x view months ----
+73                              ; key code: key 2
+X=Y?
+IF 05
+  12
+  RCL 12
+  6
+  ×
+  -
+  XEQ 40                        ; -> :MOVE:
+ENDIF 05
+RCL 14
+@
+@ ---- 5, F5 TODAY: back to this month ----
+63                              ; key code: key 5
+-
+RCL 14
+15                              ; key code: F5 TODAY
+-
+×
+X=0?
+IF 06
+  XEQ 45                        ; -> :TODAY:
+ENDIF 06
+RCL 14
+@
+@ ---- 1, F3 WEEK#: week numbers on / off ----
+72                              ; key code: key 1
+-
+RCL 14
+13                              ; key code: F3 WEEK#
+-
+×
+X=0?
+IF 07
+  XEQ 46                        ; -> :WEEKS:
+ENDIF 07
+RCL 14
+@
+@ ---- F1 MONTH, F2 6 MON: the view ----
+11                              ; key code: F1 MONTH
+X=Y?
+IF 08
+  0
+  XEQ 47                        ; -> :VIEW:
+ENDIF 08
+RCL 14
+12                              ; key code: F2 6 MON
+X=Y?
+IF 09
+  1
+  XEQ 47                        ; -> :VIEW:
+ENDIF 09
+RCL 14
+@
+@ ---- F4: the next week rule ----
+14                              ; key code: F4 rule
+X=Y?
+IF 10
+  XEQ 49                        ; -> :RULE:
+ENDIF 10
+RCL 14
+@
+@ ---- 0, EXIT, F6 END: the end ----
+81                              ; key code: EXIT
+-
+RCL 14
+82                              ; key code: key 0
+-
+×
+RCL 14
+16                              ; key code: F6 END
+-
+×
+X=0?
+IF 11
+  2
+  STO 34                        ; R34 what the key did: 0 nothing, 1 draw again, 2 END
+ENDIF 11
 RTN
 @
-@ ---- Year R14, month R15, day 1 -> JDN in X (Fliegel and Van Flandern) ----
-LBL 21                          ; :YMD>JDN:
-RCL 15
-14
--
-12
-÷
-IP
-STO 30                          ; R30 scratch (LBL 20 / 21)
-RCL 14
-+
-4800
-+
-1461
-×
-4
-÷
-IP
-RCL 30
-12
-×
-RCL 15
-X<>Y
--
-2
--
-367
-×
-12
-÷
-IP
-+
-RCL 14
-RCL 30
-+
-4900
-+
-100
-÷
-IP
-3
-×
-4
-÷
-IP
--
+@ ---- Move the month shown by X months (LBL 23), then draw again ----
+LBL 40                          ; :MOVE:
+XEQ 23                          ; -> :MONTH+K:
+STO 11                          ; R11 JDN of the 1st of the month shown (the first month in 6 MON)
+@
+@ ---- R34 = 1: draw again ----
+LBL 41                          ; :REDRAW:
 1
-+
-32075
--
+STO 34                          ; R34 what the key did: 0 nothing, 1 draw again, 2 END
 RTN
 @
-@ ---- The week number of the row that starts on the day in X ----
-@ The row's reference day (its decision weekday) gives the year; week 1 is the week of that year's first
-@ reference day. Computed here because the firmware's WOY is wrong in some years under ISO and ME (c43 #678).
-LBL 25                          ; :WEEKNO:
-RCL 18
+@ ---- The month of today becomes the one shown (LBL 22: the 1st of today's month) ----
+LBL 45                          ; :TODAY:
+RCL 10
+XEQ 22                          ; -> :FIRST:
+STO 11                          ; R11 JDN of the 1st of the month shown (the first month in 6 MON)
+XEQ 41                          ; -> :REDRAW:
+RTN
+@
+@ ---- Week numbers on / off ----
+LBL 46                          ; :WEEKS:
+1
+RCL- 13
+STO 13                          ; R13 week numbers on (1) / off (0)
+XEQ 41                          ; -> :REDRAW:
+RTN
+@
+@ ---- The view in X: 0 MONTH, 1 6 MON ----
+LBL 47                          ; :VIEW:
+STO 12                          ; R12 view: 0 MONTH, 1 6 MON
+XEQ 41                          ; -> :REDRAW:
+RTN
+@
+@ ---- The next week rule, ISO -> US -> ME -> ISO ----
+@ It sets the calculator's own rule (WOYUS, WOYME, WOYISO), reads it again (LBL 26) and draws. The three tests
+@ look at R17 as it was, so only one of them changes the rule.
+LBL 49                          ; :RULE:
 RCL 17
--
-7
-MOD
-+
-STO 33                          ; R33 cell number; a week's reference day; the line pattern
-XEQ 20                          ; -> :JDN>YMD:
 1
-STO 15                          ; R15 month (for LBL 21 / from LBL 20)
-XEQ 21                          ; -> :YMD>JDN:
-STO 32                          ; R32 scratch (LBL 20 / 25)
+X=Y?
+IF 12
+  WOYUS
+ENDIF 12
+RCL 17
 7
-MOD
-1
-+
+X=Y?
+IF 13
+  WOYME
+ENDIF 13
+RCL 17
+6
+X=Y?
+IF 14
+  WOYISO
+ENDIF 14
+XEQ 26                          ; -> :READRULE:
+XEQ 41                          ; -> :REDRAW:
+RTN
+@
+@ ---- The week rule: WOY# = first day + decision day / 10 (ISO 1.4, US 7.6, ME 6.5) ----
+@ R17 = first day of the week (1 Monday .. 7 Sunday, as WDAY), R18 = decision day: week 1 is the first week that
+@ has this day in January (ISO: Thursday; US: Saturday and ME: Friday, the week of January 1st).
+LBL 26                          ; :READRULE:
+WOY#
+STO 18                          ; R18 decision day of week 1 (ISO 4 Thu, US 6 Sat, ME 5 Fri)
+IP
+STO 17                          ; R17 first day of the week (1 Mon .. 7 Sun)
 RCL 18
+FP
+10
+×
+STO 18                          ; R18 decision day of week 1 (ISO 4 Thu, US 6 Sat, ME 5 Fri)
+RTN
+@
+@ ---- The JDN of the 1st of the month X months after the one shown ----
+@ From the 1st (R11), 15 days plus IP(30.44 x X) lands in the middle of the month wanted (months are 28-31 days,
+@ 30.44 on average, so the error stays a few days for up to 12 months either way). Then on into LBL 22.
+LBL 23                          ; :MONTH+K:
+30.44
+×
+IP
+15
++
+RCL+ 11
+@
+@ ---- The JDN of the 1st of the month of the JDN in X: JDN - DAY + 1 ----
+@ J→ⅅℸ gives the date (Y) and a time (X, dropped); DAY is its day of the month.
+LBL 22                          ; :FIRST:
+ENTER
+J→ⅅℸ
+DROP
+DAY
+-
+1
++
+RTN
+@
+@ ---- Month X of the window: everything needed to draw it ----
+@ R20 = its day 0 (the 1st - 1), R21 = its length (the 1st of the next month - its 1st: the 1st + 31 days is
+@ always in the next month), R22 = the column of its 1st (WDAY - first day of the week, mod 7), R15 = month,
+@ R16 = year (MONTH, YEAR of the date of its 1st).
+LBL 70                          ; :MONTHDATA:
+XEQ 23                          ; -> :MONTH+K:
+STO 20                          ; R20 day 0 of the month being drawn (JDN of its 1st - 1)
+J→ⅅℸ
+DROP
+STO 30                          ; R30 a date (scratch)
+WDAY
+RCL- 17
+7
+MOD
+STO 22                          ; R22 column of its 1st (0-6)
+RCL 30
+MONTH
+STO 15                          ; R15 month (1-12) of the month being drawn
+RCL 30
+YEAR
+STO 16                          ; R16 year of the month being drawn
+RCL 20
+31
++
+XEQ 22                          ; -> :FIRST:
+RCL- 20
+STO 21                          ; R21 days in the month being drawn
+1
+STO- 20                         ; R20 day 0 of the month being drawn (JDN of its 1st - 1)
+RTN
+@
+@ ---- The week number of the row whose last day is in X ----
+@ The row's decision day (R32) is in the week's year; week n = IP((decision day - January 1st) / 7) + 1. January
+@ 1st of that year: from the 15th of the decision day's month go back IP(30.44 x (month - 1)) days, which lands
+@ in mid-January, then LBL 22. Computed here because the firmware's WOY is wrong in some years under ISO and ME
+@ (c43 issue #678).
+LBL 25                          ; :WEEKNO:
+6
+-
+RCL 18
+RCL- 17
+7
+MOD
++
+STO 32                          ; R32 the row's decision day (LBL 25)
+J→ⅅℸ
+DROP
+STO 30                          ; R30 a date (scratch)
+MONTH
+1
+-
+30.44
+×
+IP
+RCL 32
 X<>Y
 -
-7
-MOD
-RCL 32
+RCL 30
+DAY
+-
+15
 +
-RCL 33
+XEQ 22                          ; -> :FIRST:
+RCL 32
 X<>Y
 -
 7
 ÷
+IP
 1
 +
 RTN
 @
 @ ---- The month view: name, year, weekday header, days, week numbers ----
 @ GRFNT 20. Columns 40 px from x = R24 (60, or 80 with the week column), rows 24 px from row 162. The month
-@ name comes from a table of 9-character names, the weekday names from "MoTuWe..." from the first day of the week.
+@ name comes from a table of 9-character names (LBL 78), the year from LBL 80.
 LBL 30                          ; :MONTHVIEW:
 CLLCD
 0
@@ -503,236 +461,159 @@ RCL 13
 60
 +
 STO 24                          ; R24 x of the month view's first column
-RCL 11
-STO 14                          ; R14 year (for LBL 21 / from LBL 20)
-RCL 12
-STO 15                          ; R15 month (for LBL 21 / from LBL 20)
-XEQ 21                          ; -> :YMD>JDN:
-STO 20                          ; R20 JDN of the 1st of the month drawn
-RCL 12
-1
-+
-STO 15                          ; R15 month (for LBL 21 / from LBL 20)
-13
-X≠Y?
-GTO 31                          ; -> :DIM:
-1
-STO 15                          ; R15 month (for LBL 21 / from LBL 20)
-RCL 11
-1
-+
-STO 14                          ; R14 year (for LBL 21 / from LBL 20)
-@
-@ ---- Days in the month = JDN of the 1st of the next month - JDN of the 1st ----
-LBL 31                          ; :DIM:
-XEQ 21                          ; -> :YMD>JDN:
-RCL 20
--
-STO 21                          ; R21 days in the month
-RCL 20
-7
-MOD
-1
-+
-RCL 17
--
-7
-MOD
-STO 22                          ; R22 column of the 1st (0-6)
+0
+XEQ 70                          ; -> :MONTHDATA:
 "_January  February March    April    May      June     July     August   SeptemberOctober  November December "
 STO 29                          ; R29 text being built
-RCL 12
-1
--
-9
-×
-1
-+
-αSL 29
-9
-αLEFT 29
+RCL 15
+XEQ 78                          ; -> :MONTHNAME:
 212
 RCL 24
 4
 +
 ATEXT Z
-" "
-STO 29                          ; R29 text being built
-RCL 11
-αIP 29
-RCL 29
+RCL 16
+XEQ 80                          ; -> :NUMTEXT:
 212
 RCL 24
 236
 +
 ATEXT Z
-0
-STO 23                          ; R23 loop counter
 @
-@ ---- The weekday header, from the first day of the week ----
-LBL 32                          ; :HEADER:
-"_MoTuWeThFrSaSu"
-STO 29                          ; R29 text being built
-RCL 17
-1
--
-RCL 23
-+
+@ ---- The weekday header: 7 names from the first day of the week (LBL 79), counted down by DSE ----
 7
-MOD
-2
-×
-1
-+
-αSL 29
-2
-αLEFT 29
-186
-RCL 23
-40
-×
-RCL 24
-+
-9
-+
-ATEXT Z
-1
-STO+ 23                         ; R23 loop counter
-7
-RCL 23
-X<Y?
-GTO 32                          ; -> :HEADER:
+STO 23                          ; R23 loop counter
+DO 03
+  RCL 23
+  XEQ 79                        ; -> :DAYNAME:
+  186
+  RCL 23
+  40
+  ×
+  RCL+ 24
+  31
+  -
+  ATEXT Z
+  DSE 23
+WHILE 03
+ENDDO 03
 RCL 13
-X=0?
-GTO 33                          ; -> :DAYS:
-"Wk"
-186
-RCL 24
-31
--
-ATEXT Z
+X≠0?
+IF 15
+  "Wk"
+  186
+  RCL 24
+  31
+  -
+  ATEXT Z
+ENDIF 15
 @
-@ ---- The days: " 7" and "17" right-align (digits and the space are 8 px wide) ----
-LBL 33                          ; :DAYS:
-0
-STO 23                          ; R23 loop counter
-LBL 34                          ; :DAY:
-RCL 23
-RCL 22
-+
-STO 33                          ; R33 cell number; a week's reference day; the line pattern
-RCL 23
-1
-+
-90
-+
-100
-÷
-IP
-8
-×
-RCL 33
-7
-MOD
-40
-×
-RCL 24
-+
-12
-+
-X<>Y
--
-STO 16                          ; R16 day from LBL 20; a column (x) while drawing
-" "
-STO 29                          ; R29 text being built
-RCL 23
-1
-+
-αIP 29
-RCL 29
-162
-RCL 33
-7
-÷
-IP
-24
-×
--
-RCL 16
-ATEXT Z
-RCL 20
-RCL 23
-+
-RCL 10
-X=Y?
-XEQ 35                          ; -> :TODAYBOX:
-1
-STO+ 23                         ; R23 loop counter
+@ ---- The days, from the last down to the 1st (R23 = the day) ----
+@ Cell R33 = day + column of the 1st - 1: column = cell mod 7, row = IP(cell / 7). " 7" and "17" right-align
+@ (digits and the space are 8 px wide). Today (day 0 + day = R10) gets its box (LBL 35).
 RCL 21
-RCL 23
-X<Y?
-GTO 34                          ; -> :DAY:
+STO 23                          ; R23 loop counter
+DO 04
+  RCL 23
+  RCL+ 22
+  1
+  -
+  STO 33                        ; R33 cell number; a week number; the menu line pattern
+  RCL 23
+  90
+  +
+  100
+  ÷
+  IP
+  8
+  ×
+  RCL 33
+  7
+  MOD
+  40
+  ×
+  RCL+ 24
+  12
+  +
+  X<>Y
+  -
+  STO 31                        ; R31 x where the next text goes
+  RCL 23
+  XEQ 80                        ; -> :NUMTEXT:
+  162
+  RCL 33
+  7
+  ÷
+  IP
+  24
+  ×
+  -
+  RCL 31
+  ATEXT Z
+  RCL 20
+  RCL+ 23
+  RCL 10
+  X=Y?
+  IF 16
+    XEQ 35                      ; -> :TODAYBOX:
+  ENDIF 16
+  DSE 23
+WHILE 04
+ENDDO 04
+@
+@ ---- The week column: one number for each row used (rows = IP((column of the 1st + days + 6) / 7)) ----
+@ LBL 25 gets the last day of each row: day 0 + 7 x row - column of the 1st.
 RCL 13
-X=0?
-RTN
-0
-STO 23                          ; R23 loop counter
-@
-@ ---- The week column: one number for each row used ----
-LBL 36                          ; :WEEKCOL:
-RCL 20
-RCL 22
--
-RCL 23
-7
-×
-+
-XEQ 25                          ; -> :WEEKNO:
-STO 33                          ; R33 cell number; a week's reference day; the line pattern
-90
-+
-100
-÷
-IP
-8
-×
-RCL 24
-28
--
-X<>Y
--
-STO 16                          ; R16 day from LBL 20; a column (x) while drawing
-" "
-STO 29                          ; R29 text being built
-RCL 33
-αIP 29
-RCL 29
-162
-RCL 23
-24
-×
--
-RCL 16
-ATEXT Z
-1
-STO+ 23                         ; R23 loop counter
-RCL 22
-RCL 21
-+
-6
-+
-7
-÷
-IP
-RCL 23
-X<Y?
-GTO 36                          ; -> :WEEKCOL:
+X≠0?
+IF 17
+  RCL 22
+  RCL+ 21
+  6
+  +
+  7
+  ÷
+  IP
+  STO 23                        ; R23 loop counter
+  DO 05
+    RCL 23
+    7
+    ×
+    RCL+ 20
+    RCL- 22
+    XEQ 25                      ; -> :WEEKNO:
+    STO 33                      ; R33 cell number; a week number; the menu line pattern
+    90
+    +
+    100
+    ÷
+    IP
+    8
+    ×
+    RCL 24
+    28
+    -
+    X<>Y
+    -
+    STO 31                      ; R31 x where the next text goes
+    RCL 33
+    XEQ 80                      ; -> :NUMTEXT:
+    186
+    RCL 23
+    24
+    ×
+    -
+    RCL 31
+    ATEXT Z
+    DSE 23
+  WHILE 05
+  ENDDO 05
+ENDIF 17
 RTN
 @
 @ ---- Today in the month view: a 24 x 18 box XOR'd over the digits (AGRAPH, GRMOD 3) ----
 LBL 35                          ; :TODAYBOX:
 24
-STO 19                          ; R19 key code; a counter while drawing a box
+STO 19                          ; R19 counter while drawing a box
 3
 GRMOD
 162
@@ -754,31 +635,18 @@ RCL 24
 +
 8
 +
-LBL 37                          ; :BOXCOL:
-AGRAPH 27
-DSE 19
-GTO 37                          ; -> :BOXCOL:
+DO 06
+  AGRAPH 27
+  DSE 19
+WHILE 06
+ENDDO 06
 0
 GRMOD
 RTN
 @
-@ ---- The week rule: WOY# = first day + decision day / 10 (ISO 1.4, US 7.6, ME 6.5) ----
-@ R17 = first day of the week, R18 = decision day.
-LBL 26                          ; :READRULE:
-WOY#
-STO 18                          ; R18 decision day of week 1
-IP
-STO 17                          ; R17 first day of the week (1 Mon .. 7 Sun)
-RCL 18
-FP
-10
-×
-STO 18                          ; R18 decision day of week 1
-RTN
-@
 @ ---- The 6-month view: the title, then six months, three across and two down ----
-@ Title "Mmm YYYY - Mmm YYYY" in GRFNT 20, then GRFNT 10 (6 px a character): columns 18 px, rows 11 px, blocks
-@ 134 px apart, their tops at rows 203 and 112, above the menu.
+@ Title "Mmm YYYY - Mmm YYYY" in GRFNT 20 (LBL 77, months 0 and 5), then GRFNT 10 (6 px a character): columns
+@ 18 px, rows 11 px, blocks 134 px apart, their tops at rows 203 and 112, above the menu.
 LBL 50                          ; :SIXVIEW:
 CLLCD
 0
@@ -786,191 +654,142 @@ GRMOD
 20
 GRFNT
 116
-STO 16                          ; R16 day from LBL 20; a column (x) while drawing
+STO 31                          ; R31 x where the next text goes
 0
-XEQ 75                          ; -> :WINDOW:
+XEQ 70                          ; -> :MONTHDATA:
 XEQ 77                          ; -> :MMMYYYY:
 " - "
 220
-RCL 16
+RCL 31
 ATEXT Z
-STO 16                          ; R16 day from LBL 20; a column (x) while drawing
+STO 31                          ; R31 x where the next text goes
 5
-XEQ 75                          ; -> :WINDOW:
+XEQ 70                          ; -> :MONTHDATA:
 XEQ 77                          ; -> :MMMYYYY:
 10
 GRFNT
+@
+@ ---- Block R35 = 0-5: its place, its month (LBL 70), its name centred ----
 0
 STO 35                          ; R35 6 MON: block 0-5
-@
-@ ---- One month of the window (block R35): its place, its 1st, its name centred, its length ----
-LBL 51                          ; :BLOCK:
-RCL 35
-3
-MOD
-134
-×
-4
-+
-STO 36                          ; R36 6 MON: x of the block
-RCL 35
-3
-÷
-IP
-91
-×
-203
-X<>Y
--
-STO 37                          ; R37 6 MON: top row of the block
-RCL 35
-XEQ 75                          ; -> :WINDOW:
-STO 20                          ; R20 JDN of the 1st of the month drawn
-7
-MOD
-1
-+
-RCL 17
--
-7
-MOD
-STO 22                          ; R22 column of the 1st (0-6)
-"_ January  February  March    April     May      June     July    August September October  November December"
-STO 29                          ; R29 text being built
-RCL 15
-1
--
-9
-×
-1
-+
-αSL 29
-9
-αLEFT 29
-RCL 37
-RCL 36
-36
-+
-ATEXT Z
-RCL 35
-1
-+
-XEQ 75                          ; -> :WINDOW:
-RCL 20
--
-STO 21                          ; R21 days in the month
-0
-STO 23                          ; R23 loop counter
+DO 07
+  RCL 35
+  3
+  MOD
+  134
+  ×
+  4
+  +
+  STO 36                        ; R36 6 MON: x of the block
+  RCL 35
+  3
+  ÷
+  IP
+  91
+  ×
+  203
+  X<>Y
+  -
+  STO 37                        ; R37 6 MON: top row of the block
+  RCL 35
+  XEQ 70                        ; -> :MONTHDATA:
+  "_ January  February  March    April     May      June     July    August September October  November December"
+  STO 29                        ; R29 text being built
+  RCL 15
+  XEQ 78                        ; -> :MONTHNAME:
+  RCL 37
+  RCL 36
+  36
+  +
+  ATEXT Z
 @
 @ ---- Its weekday header ----
-LBL 52                          ; :MINIHEAD:
-"_MoTuWeThFrSaSu"
-STO 29                          ; R29 text being built
-RCL 17
-1
--
-RCL 23
-+
-7
-MOD
-2
-×
-1
-+
-αSL 29
-2
-αLEFT 29
-RCL 37
-11
--
-RCL 23
-18
-×
-RCL 36
-+
-2
-+
-ATEXT Z
-1
-STO+ 23                         ; R23 loop counter
-7
-RCL 23
-X<Y?
-GTO 52                          ; -> :MINIHEAD:
-0
-STO 23                          ; R23 loop counter
+  7
+  STO 23                        ; R23 loop counter
+  DO 08
+    RCL 23
+    XEQ 79                      ; -> :DAYNAME:
+    RCL 37
+    11
+    -
+    RCL 23
+    18
+    ×
+    RCL+ 36
+    16
+    -
+    ATEXT Z
+    DSE 23
+  WHILE 08
+  ENDDO 08
 @
-@ ---- Its days: " 7" and "17" right-align in the tiny font ----
-LBL 53                          ; :MINIDAY:
-RCL 23
-RCL 22
-+
-STO 33                          ; R33 cell number; a week's reference day; the line pattern
-RCL 23
-1
-+
-90
-+
-100
-÷
-IP
-6
-×
-RCL 33
-7
-MOD
-18
-×
-RCL 36
-+
-2
-+
-X<>Y
--
-STO 16                          ; R16 day from LBL 20; a column (x) while drawing
-" "
-STO 29                          ; R29 text being built
-RCL 23
-1
-+
-αIP 29
-RCL 29
-RCL 37
-22
--
-RCL 33
-7
-÷
-IP
-11
-×
--
-RCL 16
-ATEXT Z
-RCL 20
-RCL 23
-+
-RCL 10
-X=Y?
-XEQ 55                          ; -> :MINITODAY:
-1
-STO+ 23                         ; R23 loop counter
-RCL 21
-RCL 23
-X<Y?
-GTO 53                          ; -> :MINIDAY:
-1
-STO+ 35                         ; R35 6 MON: block 0-5
-6
-RCL 35
-X<Y?
-GTO 51                          ; -> :BLOCK:
+@ ---- Its days, from the last down to the 1st: " 7" and "17" right-align in the tiny font ----
+  RCL 21
+  STO 23                        ; R23 loop counter
+  DO 09
+    RCL 23
+    RCL+ 22
+    1
+    -
+    STO 33                      ; R33 cell number; a week number; the menu line pattern
+    RCL 23
+    90
+    +
+    100
+    ÷
+    IP
+    6
+    ×
+    RCL 33
+    7
+    MOD
+    18
+    ×
+    RCL+ 36
+    2
+    +
+    X<>Y
+    -
+    STO 31                      ; R31 x where the next text goes
+    RCL 23
+    XEQ 80                      ; -> :NUMTEXT:
+    RCL 37
+    22
+    -
+    RCL 33
+    7
+    ÷
+    IP
+    11
+    ×
+    -
+    RCL 31
+    ATEXT Z
+    RCL 20
+    RCL+ 23
+    RCL 10
+    X=Y?
+    IF 18
+      XEQ 55                    ; -> :MINITODAY:
+    ENDIF 18
+    DSE 23
+  WHILE 09
+  ENDDO 09
+@
+@ ---- The next block ----
+  1
+  STO+ 35                       ; R35 6 MON: block 0-5
+  6
+  RCL 35
+  X<Y?
+WHILE 07
+ENDDO 07
 RTN
 @
 @ ---- Today in 6 MON: an 11 x 14 box XOR'd over the digits ----
 LBL 55                          ; :MINITODAY:
 14
-STO 19                          ; R19 key code; a counter while drawing a box
+STO 19                          ; R19 counter while drawing a box
 3
 GRMOD
 RCL 37
@@ -994,33 +813,16 @@ RCL 36
 +
 1
 +
-LBL 56                          ; :MINIBOX:
-AGRAPH 38
-DSE 19
-GTO 56                          ; -> :MINIBOX:
+DO 10
+  AGRAPH 38
+  DSE 19
+WHILE 10
+ENDDO 10
 0
 GRMOD
 RTN
 @
-@ ---- Month k (in X) of the window: R14 / R15 = R11 / R12 + k months, then GTO 21 for its JDN ----
-LBL 75                          ; :WINDOW:
-RCL 12
-+
-STO 15                          ; R15 month (for LBL 21 / from LBL 20)
-RCL 11
-STO 14                          ; R14 year (for LBL 21 / from LBL 20)
-12
-RCL 15
-X≤Y?
-GTO 76                          ; -> :WIN-JDN:
-12
-STO- 15                         ; R15 month (for LBL 21 / from LBL 20)
-1
-STO+ 14                         ; R14 year (for LBL 21 / from LBL 20)
-LBL 76                          ; :WIN-JDN:
-GTO 21                          ; -> :YMD>JDN:
-@
-@ ---- Draws "Mmm YYYY" for R14 / R15 at x = R16, row 220; R16 = the x after it ----
+@ ---- Draws "Mmm YYYY" for R15 / R16 at x = R31, row 220; R31 = the x after it (ATEXT leaves it in X) ----
 LBL 77                          ; :MMMYYYY:
 "_JanFebMarAprMayJunJulAugSepOctNovDec"
 STO 29                          ; R29 text being built
@@ -1035,24 +837,62 @@ RCL 15
 3
 αLEFT 29
 220
-RCL 16
+RCL 31
 ATEXT Z
-STO 16                          ; R16 day from LBL 20; a column (x) while drawing
+STO 31                          ; R31 x where the next text goes
+RCL 16
+XEQ 80                          ; -> :NUMTEXT:
+220
+RCL 31
+ATEXT Z
+STO 31                          ; R31 x where the next text goes
+RTN
+@
+@ ---- Name of month X: 9 characters from the table in R29 ----
+LBL 78                          ; :MONTHNAME:
+1
+-
+9
+×
+1
++
+αSL 29
+9
+αLEFT 29
+RTN
+@
+@ ---- Name of column X (1-7) of the header: 2 characters ----
+@ (X + first day of the week) mod 7 picks from "SaSuMoTuWeThFr" (it starts on Saturday so that no 2 is
+@ subtracted: column 1 with Monday first is (1 + 1) mod 7 = 2, Mo).
+LBL 79                          ; :DAYNAME:
+RCL+ 17
+7
+MOD
+2
+×
+1
++
+"_SaSuMoTuWeThFr"
+STO 29                          ; R29 text being built
+DROP
+αSL 29
+2
+αLEFT 29
+RTN
+@
+@ ---- X as text with a space before it: " 7", " 17", " 2026" (αIP) ----
+LBL 80                          ; :NUMTEXT:
 " "
 STO 29                          ; R29 text being built
-RCL 14
+DROP
 αIP 29
 RCL 29
-220
-RCL 16
-ATEXT Z
-STO 16                          ; R16 day from LBL 20; a column (x) while drawing
 RTN
 @
 @ ---- The softkey menu on the bottom line ----
 @ Six labels in GRFNT 20 on row 1 (the rule key shows ISO, ME or US), a line on row 21 (AGRAPH of 1#2, 400
-@ columns: AGRAPH takes a binary integer only), five separators, then the keys that are on in reverse video:
-@ the view in use and WEEK#.
+@ columns: AGRAPH takes a binary integer only), five separators at x = IP(66.5 x k), then the keys that are on
+@ in reverse video: the view in use and WEEK#.
 LBL 60                          ; :MENU:
 0
 GRMOD
@@ -1096,54 +936,56 @@ ATEXT Z
 352
 ATEXT Z
 1#2
-STO 33                          ; R33 cell number; a week's reference day; the line pattern
+STO 33                          ; R33 cell number; a week number; the menu line pattern
 400
 STO 23                          ; R23 loop counter
 21
 0
-LBL 61                          ; :MENULINE:
-AGRAPH 33
-DSE 23
-GTO 61                          ; -> :MENULINE:
-2
-66
-AGRAPH 27
-2
-133
-AGRAPH 27
-2
-199
-AGRAPH 27
-2
-266
-AGRAPH 27
-2
-332
-AGRAPH 27
-RCL 34
+DO 11
+  AGRAPH 33
+  DSE 23
+WHILE 11
+ENDDO 11
+5
+STO 23                          ; R23 loop counter
+DO 12
+  2
+  RCL 23
+  66.5
+  ×
+  IP
+  AGRAPH 27
+  DSE 23
+WHILE 12
+ENDDO 12
+RCL 12
 67
 ×
 2
 +
 XEQ 62                          ; -> :KEYBOX:
 RCL 13
-X=0?
+X≠0?
+IF 19
+  136
+  XEQ 62                        ; -> :KEYBOX:
+ENDIF 19
 RTN
-136
 @
 @ ---- A key in reverse video: a 62 x 18 box XOR'd at x = X, row 2 ----
 LBL 62                          ; :KEYBOX:
-STO 16                          ; R16 day from LBL 20; a column (x) while drawing
+STO 31                          ; R31 x where the next text goes
 62
-STO 19                          ; R19 key code; a counter while drawing a box
+STO 19                          ; R19 counter while drawing a box
 3
 GRMOD
 2
-RCL 16
-LBL 63                          ; :KEYCOL:
-AGRAPH 27
-DSE 19
-GTO 63                          ; -> :KEYCOL:
+RCL 31
+DO 13
+  AGRAPH 27
+  DSE 19
+WHILE 13
+ENDDO 13
 0
 GRMOD
 RTN

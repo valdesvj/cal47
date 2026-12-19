@@ -1,5 +1,5 @@
 """Run CAL47 in the real C47 firmware simulator (t47) and compare each screen with the Python drawing of
-tests/test_cal47.py. The key wait (PAUSE 50 / KEY? 19 / GTO 03) is replaced by SNAP and a key read from
+tests/test_cal47.py. The key wait (DO PAUSE 50 KEY? 14 WHILE ENDDO) is replaced by SNAP and a key read from
 R50.. (R98 points to the next one): t47 cannot press keys while a program runs.
 Needs a t47 built from c43 (make simc47 t47; its res folder next to it) and rejig through Almanac 47's
 tools/build_navopt.py. Today is the computer's date. Usage: python3 tests/test_cal47_fw.py PATH/TO/t47 OUTDIR"""
@@ -11,15 +11,18 @@ from calref import jdn
 
 t47, out = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 os.makedirs(out, exist_ok=True)
-src = open(os.path.join(CAL, 'CAL47.txt')).read()
-wait = 'LBL 03\nPAUSE 50\nKEY? 19\nGTO 03\n'
-assert src.count(wait) == 1
-src = src.replace(wait, 'LBL 03\nSNAP\nRCL IND 98\nSTO 19\n1\nSTO+ 98\n')
-src = src.replace('\nEND', '\nLBL "RI"\nWOYISO\nRTN\nLBL "RU"\nWOYUS\nRTN\nLBL "RM"\nWOYME\nRTN\nEND')
-lst = os.path.join(out, 'CALFW.txt')
-open(lst, 'w').write(src)
 sys.path[:0] = [os.path.join(T.ALM, 'tools')]
 import build_navopt as N
+import c47struct
+src = '\n'.join(c47struct.plain(open(os.path.join(CAL, 'CAL47.txt'), encoding='utf-8').read().split('\n'))) + '\n'
+wait = 'DO\nPAUSE 50\nKEY? 14\nWHILE\nENDDO\n'
+assert src.count(wait) == 1
+src = src.replace(wait, 'SNAP\nRCL IND 98\nSTO 14\n1\nSTO+ 98\n')
+assert src.endswith('\nEND\n')                                       # the last step (not ENDIF / ENDDO)
+src = src[:-4] + 'LBL "RI"\nWOYISO\nRTN\nLBL "RU"\nWOYUS\nRTN\nLBL "RM"\nWOYME\nRTN\nEND\n'
+src = '\n'.join(c47struct.number(src.split('\n'))) + '\n'          # the STRUCT numbers again, one DO less
+lst = os.path.join(out, 'CALFW.txt')
+open(lst, 'w', encoding='utf-8').write(src)
 N.p47(lst)
 
 keys = [T.F2, T.DN, T.DN, T.UP, T.K8, T.K2, T.K2, T.K5, T.F3, T.F4, T.UP, T.F1, T.F4, T.F3, T.DN, T.F2,
@@ -31,7 +34,7 @@ for rule, lab in ((1.4, 'RI'), (7.6, 'RU'), (6.5, 'RM')):
     os.symlink(os.path.join(os.path.dirname(os.path.abspath(t47)), 'res'), os.path.join(run, 'res'))
     tcl = ['readp %s' % lst.replace('.txt', '.p47'), 'xeq %s' % lab, 'reg 98 50']
     tcl += ['reg %d %d' % (50 + i, k) for i, k in enumerate(keys)]
-    tcl += ['xeq CAL', 'puts "DONE X=[reg X] Y=[reg Y] Z=[reg Z] T=[reg T] R13=[reg 13] R38=[reg 38]"']
+    tcl += ['xeq CAL47', 'puts "DONE X=[reg X] Y=[reg Y] Z=[reg Z] T=[reg T] R13=[reg 13] R38=[reg 38]"']
     open(os.path.join(run, 't.t47'), 'w').write('\n'.join(tcl) + '\n')
     r = subprocess.run([t47, '--reset', '--script', 't.t47'], cwd=run, capture_output=True,
                        text=True, timeout=300)

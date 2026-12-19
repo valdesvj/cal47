@@ -1,7 +1,8 @@
 """Run CAL47.txt in Almanac 47's c47sim (python/c47sim.py) and compare every screen with python/calref.py.
 Commands c47sim does not model are swapped before the run: →REAL (no-op: c47sim numbers are reals),
-WSIZE# (64), WSIZE IND 28 (WSIZE 64), and the week rule: the calculator's setting is modelled by R99, so
-WOY# becomes RCL 99 and WOYISO / WOYUS / WOYME store 1.4 / 7.6 / 6.5 in it.
+WSIZE# (64), WSIZE IND 28 (WSIZE 64), WDAY (ⅅ→J 7 MOD 1 +: the firmware's julianDayToDayOfWeek), and the week
+rule: the calculator's setting is modelled by R99, so WOY# becomes RCL 99 and WOYISO / WOYUS / WOYME store
+1.4 / 7.6 / 6.5 in it. The listing's indentation is taken away first.
 Usage: python3 tests/test_cal47.py [--png DIR]"""
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -17,7 +18,8 @@ F1, F2, F3, F4, F5, F6 = 11, 12, 13, 14, 15, 16          # the softkeys: MONTH, 
 RULE_NEXT = {1.4: 7.6, 7.6: 6.5, 6.5: 1.4}               # the rule key: ISO -> US -> ME -> ISO
 
 def program():
-    t = SRC.replace('\n→REAL\n', '\n').replace('\nWOY#\n', '\nRCL 99\n')
+    t = '\n'.join(l.strip() for l in SRC.split('\n'))
+    t = t.replace('\n→REAL\n', '\n').replace('\nWDAY\n', '\nⅅ→J\n7\nMOD\n1\n+\n').replace('\nWOY#\n', '\nRCL 99\n')
     for name, v in (('WOYISO', '1.4'), ('WOYUS', '7.6'), ('WOYME', '6.5')):
         assert t.count('\n%s\n' % name) == 1, name
         t = t.replace('\n%s\n' % name, '\n%s\nSTO 99\nDROP\n' % v)
@@ -134,11 +136,11 @@ if __name__ == '__main__':
     today = jdn(2026, 12, 8)
     n = 0
     for rule in (1.4, 7.6, 6.5):
-        for label, weeks in (('CAL', 0), ('CALW', 1)):
-            keys = [UP, UP, DN, DN, DN, K8, K2, K5, K4, K6, K1, K1, K0]
-            c = run(label, today, rule, keys)
+        for weeks in (0, 1):                  # 1: the WEEK# key (key 1) first, as cal -w
+            keys = [K1] * weeks + [UP, UP, DN, DN, DN, K8, K2, K5, K4, K6, K1, K1, K0]
+            c = run('CAL47', today, rule, keys)
             seq = [(2026, 12)]
-            ym = (2026, 12); w = weeks; ws = [w]
+            ym = (2026, 12); w = 0; ws = [w]
             for k in keys[:-1]:
                 y, m = ym
                 if k in (UP, K4): ym = (y - 1, 12) if m == 1 else (y, m - 1)
@@ -154,15 +156,15 @@ if __name__ == '__main__':
             assert c.s[:4] == [1, 2, 3, 4], ('stack not restored', c.s[:4])
             assert not any(k for k in c.reg if k.isdigit() and 10 <= int(k) <= 38), 'registers left'
             assert c.grmod == 0 and c.grfnt == 20
-            if out and label == 'CALW' and rule == 1.4:
+            if out and weeks and rule == 1.4:
                 os.makedirs(out, exist_ok=True)
-                png(c.frames[0], os.path.join(out, 'cal47_w_iso.png'))
-            if out and label == 'CAL':
+                png(c.frames[1], os.path.join(out, 'cal47_w_iso.png'))
+            if out and not weeks:
                 png(c.frames[0], os.path.join(out, 'cal47_%s.png' % {1.4: 'iso', 7.6: 'us', 6.5: 'me'}[rule]))
     # a run of months over several years, every rule
     for rule in (1.4, 7.6, 6.5):
         keys = [DN] * 30 + [K1] + [UP] * 40 + [K0]
-        c = run('CAL', jdn(2023, 1, 15), rule, keys)
+        c = run('CAL47', jdn(2023, 1, 15), rule, keys)
         ym = (2023, 1); w = 0
         check_frame(c.frames[0], 2023, 1, jdn(2023, 1, 15), rule, 0); n += 1
         for f, k in zip(c.frames[1:], keys[:-1]):
@@ -175,7 +177,7 @@ if __name__ == '__main__':
     for rule in (1.4, 7.6, 6.5):
         today = jdn(2026, 12, 18)
         keys = [F2, DN, DN, UP, K8, K2, K2, K5, F3, F4, UP, F1, F4, F3, DN, F2, K6, F5, F4, F1, F6]
-        c = run('CAL', today, rule, keys)
+        c = run('CAL47', today, rule, keys)
         st = dict(view=0, w=0, rule=rule, ym=(2026, 12))
         states = [dict(st)]
         for k in keys[:-1]:

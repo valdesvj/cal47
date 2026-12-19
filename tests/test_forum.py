@@ -44,7 +44,7 @@ for name, model in (('CAL47', 'C47'), ('CAL47_R47', 'R47')):
     labels = [k for k, ln in enumerate(lines) if ln.startswith('LBL ')]
     check(all(lines[k].split(';')[1:] for k in labels), 'every label has its name after ;')
     blocks = sum(1 for k in labels if lines[k - 1].startswith('@'))
-    check(blocks >= 30, '%d of the %d labels have a comment block before them' % (blocks, len(labels)))
+    check(blocks == len(labels), '%d of the %d labels have a comment block before them' % (blocks, len(labels)))
     inside = sum(1 for ln in lines[first:] if ln.startswith('@ ') or ' ; ' in ln)
     check(inside > len(body) // 5, '%d comment lines among the %d steps' % (inside, len(body)))
     if (os.environ.get('REJIG') or shutil.which('rejig')) and os.path.isdir(os.path.join(ALM, 'tools')):
