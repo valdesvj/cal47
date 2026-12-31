@@ -24,19 +24,20 @@ import os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'build', 'forum')
 AUTHOR = 'Victor Valdes'
-VERSION = '2.3.1'
+VERSION = '2.4.0'
 SOURCE = 'https://github.com/valdesvj/cal47'
 COL = 32                                  # the column of the ';' comments
 
-HEAD = """@ Index:   Calendar: one month or six, today in reverse video, week numbers, ISO / US / ME week rules
+HEAD = """@ Index:   Calendar: one month or six, today in reverse video, week numbers, ISO / US / ME week rules, moon phases
 @ Author:  %(author)s
 @ Version: %(version)s
 @ Source:  %(source)s
 @ Model:   %(model)s
-@ Tested:  on a C47 (DM42n), 19 Dec 2026: runs, softkeys and keys respond (not yet on an R47);
-@ Tested:  tests/test_cal47.py (Python simulator, 360 screens) and tests/test_cal47_fw.py (t47 from
-@ Tested:  c43 master of 19 Dec 2026, 108 screens), pixel for pixel against python/calref.py, whose dates
-@ Tested:  match Python's calendar 1583-2600
+@ Tested:  on a C47 (DM42n, firmware c43 78c03cf5 of 23 Dec 2026), 28 Dec 2026: MOON, softkeys and keys
+@ Tested:  (not yet on an R47); tests/test_cal47.py (Python simulator, 801 screens) and tests/test_cal47_fw.py
+@ Tested:  (t47 of c43 78c03cf5 and of master 21d1dc923, C47 and R47 builds, 123 screens each), pixel for pixel
+@ Tested:  against python/calref.py, whose dates match Python's calendar 1583-2600 and whose moon phases
+@ Tested:  match Meeus's full series 1900-2100 (13 in 10000 on the next or previous day)
 @ Input:   none: XEQ 'CAL47', then the softkeys and keys
 @ Output:  the calendar; at the end your stack as before
 @
@@ -139,7 +140,7 @@ def build():
         raise SystemExit('CAL47_notes.txt: no block for %s; no such label: %s' % (missing, unused))
     names = {s[4:]: blocks[s][0] for s in labels}                  # '01' -> ':START:'
     out = [(HEAD % dict(author=AUTHOR, version=VERSION, source=SOURCE,
-                        model='C47 and R47 (the arrow keys of each from KTYP)')).rstrip('\n')]
+                        model='C47 and R47 (the arrow keys of each from VERS)')).rstrip('\n')]
     out += narrative()
     out += ['@ ---- Technical notes ----',
             '@ After ";": the label\'s name on each LBL and XEQ, the register\'s meaning on each STO, RCL, RCL+',

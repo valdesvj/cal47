@@ -3,7 +3,8 @@
 A month calendar like Unix `cal` and `cal -w`, drawn with ATEXT on the C47 / R47 screen (DM42n), with a 6-month
 view and a softkey menu. Today is shown in reverse video. The arrows change the month. The first day of the week
 follows the firmware's week-of-year rule (WOY), so the calendar starts on Monday, Sunday or Saturday as the
-calculator is set, and a softkey changes the rule from inside CAL 47.
+calculator is set, and a softkey changes the rule from inside CAL 47. MOON shows the four phases of the moon (new,
+first quarter, full, last quarter) next to their days.
 
 | `XEQ "CAL47"` (ISO rule) | WEEK# on (`cal -w`) |
 | --- | --- |
@@ -17,31 +18,41 @@ calculator is set, and a softkey changes the rule from inside CAL 47.
 | --- | --- |
 | ![US](docs/cal47_menu_weeks.png) | ![ME](docs/cal47_me.png) |
 
+| MOON on (ISO rule) | MOON and WEEK# on (US rule) |
+| --- | --- |
+| ![MOON](docs/cal47_moon.png) | ![MOON US](docs/cal47_moon_us.png) |
+
 ## Needs
 
-- C47 / R47 firmware **built from c43 master of 19 Dec 2026 or later**: it has the WOY fix (merge request !2139,
-  see [Week numbers](#week-numbers-the-firmwares-woy)). Older firmware (00.109.05, with ATEXT and GRFNT) runs
-  CAL 47 too, but its week numbers are wrong in some years under ISO and ME.
-  Checked against the c43 source of master, 19 Dec 2026 (merge 085db4e78).
-- Load: `CAL47.txt` → `.p47` with rejig (0.44 or later: it knows ATEXT, GRFNT and KTYP), then READP. One file for
-  the C47 and the R47. One global label:
-  `CAL47`. It starts in the month view with the week numbers off; WEEK# (or 1) turns them on.
+- C47 / R47 firmware **built from c43 master of 22 Dec 2026 or later**: it has the moon phase glyphs (merge request
+  !2024), VERS in a program (!2144, for the model) and the WOY fix (!2139, 19 Dec 2026, see [Week numbers](#week-numbers-the-firmwares-woy)). Older firmware
+  (00.109.05, with ATEXT and GRFNT) does not run CAL 47 2.4: VERS gives it no model there. Checked against the c43 source of master, 27 Dec 2026 (21d1dc923).
+- Load: `CAL47.p47`, with READP. It is made from `CAL47.txt` by `python3 tools/rejig47.py CAL47.txt -o CAL47.p47`:
+  rejig (0.44 or later: it knows ATEXT and GRFNT), then the moon glyphs put back into the one string that
+  holds them, because rejig 0.46 does not know them yet (it writes `?`). One file for the C47 and the R47. One
+  global label: `CAL47`. It starts in the month view with the week numbers and the moon phases off; WEEK# (or 1)
+  and MOON turn them on.
+- Or over the USB cable with `t47 --remote`: `readp CAL47.p47` in a t47 script loads it on the calculator (S.CON
+  and the system flag T47 set on the calculator, and a t47 of the calculator's own build).
 - Or the commented source for the forum and the calculator's PROGRAMS folder: `build/forum/CAL47.p47u`, for the
   C47 and the R47. See [Forum files](#forum-files-p47u).
 
 ## Softkeys
 
 The menu on the bottom line is drawn by CAL 47 itself (the six keys under the screen send key codes 11–16, read by
-the same `KEY?` loop as the other keys). The view in use and WEEK#, when it is on, are shown in reverse video.
+the same `KEY?` loop as the other keys). MOON and WEEK#, when they are on, are shown in reverse video.
 
 | F1 | F2 | F3 | F4 | F5 | F6 |
 | --- | --- | --- | --- | --- | --- |
-| MONTH | 6 MON | WEEK# | ISO / US / ME | TODAY | END |
+| 6 MON / MONTH | MOON | WEEK# | ISO / US / ME | TODAY | END |
 
-- **MONTH**: one month, large (as `cal`).
-- **6 MON**: six months, three across and two down, in the tiny font. The title gives the range, for example
-  "Jul 2026 - Dec 2026". The six months are a half year: January to June or July to December, the half
-  that holds the month you were on.
+- **6 MON / MONTH**: swaps the view. The label names the view the key goes to: 6 MON in the month view, MONTH in
+  the 6-month view.
+  - The month view: one month, large (as `cal`).
+  - The 6-month view: six months, three across and two down, in the tiny font. The title gives the range, for
+    example "Jul 2026 - Dec 2026". The six months are a half year: January to June or July to December, the half
+    that holds the month you were on.
+- **MOON**: the moon phases on / off (see [Moon phases](#moon-phases)). They show in the month view only.
 - **WEEK#**: week numbers on / off. They show in the month view only: the 6-month view has no room for them.
 - **ISO / US / ME**: the week rule, ISO → US → ME → ISO. The label shows the rule in use. This sets the
   calculator's own rule (`WOY_(ISO)`, `WOY_(US)`, `WOY_(ME)`), so it stays set after CAL 47 ends.
@@ -60,11 +71,31 @@ the same `KEY?` loop as the other keys). The view in use and WEEK#, when it is o
 | 0 or EXIT | end | end |
 
 **C47 and R47:** the arrows sit one row lower on the R47 (▲ 61, ▼ 71; on the C47 ▲ 51, ▼ 61). `KEY?` returns the
-key position, so after each key CAL 47 calls KEYC (LBL 90). KEYC takes the model from `KTYP` of key code 71 (the
-shift key on a C47, type 11; ▼ on an R47, type 12) and, on an R47, takes 10 off the codes 51, 61 and 71 (x = key − 61,
-x (x² − 100) = 0): ▲ and ▼ get the C47 codes and XEQ becomes 41, which CAL 47 does not use. KEYC uses the stack
-only (`KTYP X`), no register but the key in R14. A C47 build offers only the C47 and
-DM42 layouts and an R47 build only the R47 ones, and none of them moves the arrows, so the model is all it takes.
+key position, so after each key CAL 47 calls KEYC (LBL 90). The model comes once, at the start, from `VERS`: in a
+program it leaves the model, release and commit in X as a string, "C47 …" or "R47 …" (c43 !2144, 21 Dec 2026).
+Its first character (`1 αLEFT 29`) compared with `"R"` sets R25. On an R47, KEYC takes 10 off the codes 51, 61
+and 71 (x = key − 61, x (x² − 100) = 0): ▲ and ▼ get the C47 codes and XEQ becomes 41, which CAL 47 does not use.
+A C47 build offers only the C47 and DM42 layouts and an R47 build only the R47 ones, and none of them moves the
+arrows, so the model is all it takes. (CAL 47 2.3.1 took the model from `KTYP` of key code 71, before VERS
+could be read by a program.)
+
+## Moon phases
+
+With MOON on, the month view shows the glyph of each of the four main phases right of its day: ● new moon,
+◐ first quarter, ○ full moon, ◑ last quarter (the firmware's glyphs U+045B, U+045D, U+045F and U+0461, 12 × 12
+pixels in the font of ATEXT, added by c43 !2024 on 22 Dec 2026). A month has four or five of them.
+
+The days are in **UT**: the C47 has no time zone. A phase late in the UT day can fall on the next day in the
+Americas' evening calendar, or on the day before for the east of Asia.
+
+The times come from Meeus, *Astronomical Algorithms*, chapter 49 (`LBL 85`): the mean phase (49.1) and the six
+largest of its periodic terms (sin M′, sin M, sin 2M′, sin 2F, sin(M′ − M), sin(M′ + M)), with the coefficients of
+the new and full moon or of the quarters, and W = ±0.003 day for the quarters. Over 1900–2100 that is at most
+0.16 h from Meeus's full series, and 13 of the 9,945 phases fall on the day before or after. `tests/test_calref.py` checks every month 1900–2100 against the full
+series, and Meeus's examples 49.a and 49.b.
+
+The angles are in degrees whatever the calculator's angular mode: LBL 85 takes `1 ASIN 90 ÷` (the units of one
+degree in the mode in use) and multiplies each angle by it before `SIN`, so the mode is never changed.
 
 ## First day of the week: the WOY rule
 
@@ -147,6 +178,10 @@ January 2028 in t47 under each rule: they match with master, and the t47 from be
   9-character entries. Today: an 11 × 14 box XOR'd with R38 (11 ones).
 - Menu (`LBL 60`): labels in GRFNT 20 on row 1, a line on row 21 (AGRAPH of `1#2`, 400 columns, 8 a pass), separators, and
   the keys that are on XOR'd in reverse (`LBL 62`). AGRAPH takes a binary integer only: a plain `1` is refused.
+- Moon phases (`LBL 85`, after the today box): from the quarter index q of the month's day 0 (+ 40000, so IP is a
+  floor), six phases, each JDE = mean + corrections (`LBL 86`: angle mod 360 × the degree unit, `SIN`); the day
+  is IP(JDE + 0.5) − day 0. The phase q mod 4 picks the glyph from a 4-character text (αMID); ATEXT puts it at
+  x + 33 of its cell, right of the today box.
 - Keys (`LBL 04`): one test per action; keys with the same action are tested together, (k − a)(k − b) = 0.
 - Stack depth: 4 levels at most, so it works at SSIZE 4 too.
 
@@ -154,7 +189,9 @@ January 2028 in t47 under each rule: they match with master, and the t47 from be
 
 - R10–R38 are used, then cleared at the end. X, Y, Z, T are kept in local registers (LocR 4) and given back.
   No flags are used. R11 is the month shown (JDN of its 1st), R12 the view (0 MONTH, 1 6 MON), R13 the week
-  numbers, R35–R37 the 6-month block, R38 its highlight pattern. Every register is named in
+  numbers, R25 the model (1 R47, from VERS), R32 the moon phases, R35–R37 the 6-month block (in the month view: the degree unit, the phase's
+  parity and phase for LBL 85), R38 its highlight pattern.
+- The angular mode is not changed (see [Moon phases](#moon-phases)). Every register is named in
   `tools/forum/CAL47_notes.txt` and in the .p47u files.
 - The week rule is the calculator's own setting: the rule softkey changes it on purpose, and CAL 47 leaves it as chosen.
 - GRFNT 20 and GRMOD 0 are restored at the end, and so is WSIZE (`WSIZE#` at the start, `WSIZE IND 28` at the end).
@@ -167,29 +204,37 @@ was built before the WOY fix (!2139), so the week numbers of the years it got wr
 2.3 runs on the R47 firmware simulator (`tests/test_cal47_fw.py PATH/t47 OUT r47`, t47 from `make simr47 t47`), not
 yet on an R47.
 
+CAL 47 2.4 (MOON) runs on a C47 (DM42n) with the firmware of c43 78c03cf5 (23 Dec 2026), tested 28 Dec 2026: the
+moon glyphs show next to their days. It was loaded with `t47 --remote` over the USB cable. The model from VERS
+runs in the C47 and R47 builds of t47 (78c03cf5 and master 21d1dc923); not yet on a calculator.
+
 Everything else (ATEXT Z, GRFNT, GRMOD, AGRAPH, KEY?, PAUSE, αIP, αSL, αLEFT, Date→ⅅ, ⅅ→J, →REAL, LocR, R-CLR,
 DSE) already runs in Almanac 47, Elements 47 or Chess 47.
 
 ## Tests
 
 ```
-python3 tests/test_calref.py   # JDN, Y/M/D, weekday, ISO weeks against Python's datetime, 1583-2600
-python3 tests/test_cal47.py    # CAL47.txt in Almanac 47's c47sim (~/opt/almanac47): 390 screens, pixel for pixel
+python3 tests/test_calref.py   # JDN, Y/M/D, weekday, ISO weeks against Python's datetime, 1583-2600; the moon
+                               # phases against Meeus's full series, 1900-2100
+python3 tests/test_cal47.py    # CAL47.txt in Almanac 47's c47sim (~/opt/almanac47): 801 screens, pixel for pixel
 python3 tests/test_cal47.py --png docs
-python3 tests/test_cal47_fw.py PATH/t47 /tmp/calfw   # the real firmware (t47 from c43 master, 19 Dec 2026 on): 108 screens
+python3 tests/test_cal47_fw.py PATH/t47 /tmp/calfw   # the real firmware (t47 from c43 master, 22 Dec 2026 on): 123 screens
 python3 tests/test_cal47_fw.py PATH/t47r47 /tmp/calfwr r47   # the same with an R47 build: the R47's arrow codes
+                                                             # (the R47 build sent the C47's codes fails, as it should)
 python3 tests/test_forum.py    # build/forum/*.p47u: the same steps, and with rejig the same .p47
 ```
 
 `test_cal47.py` runs the program with ISO, US and ME rules through keys (months across years, year jumps, today,
-weeks on/off, the softkeys, the 6-month view and its scrolling, the rule key) and checks every cell, the header,
-the week column, the highlight, the 6-month view and the menu pixel for pixel. It also checks that the stack,
+weeks on/off, the softkeys, the 6-month view and its scrolling, the rule key, MOON over 1968–2029) and checks every
+cell, the header, the week column, the moon glyph right of each day (or nothing there), the highlight, the 6-month
+view and the menu pixel for pixel. The moon glyphs are newer than Almanac 47's font data, so they come from
+`python/moonglyphs.py` (from the c43 font data), and their days from `python/calref.py` (`moon`). It also checks that the stack,
 registers, GRFNT and GRMOD come back and that the rule is left as chosen. c47sim doesn't model `WOY#`, the
 `WOY` rule commands, `WOY`, `WDAY`, `WSIZE#` or `WSIZE IND`, so the test swaps those: R99 stands for the
 calculator's rule, `WDAY` becomes `ⅅ→J 7 MOD 1 +` (the firmware's own formula), and `WOY` a routine that counts
 the weeks as the fixed firmware does. The firmware test runs the real ones.
 
-`test_cal47_fw.py` compiles a copy with rejig and runs it in t47, the c43 firmware simulator, under each rule, then
+`test_cal47_fw.py` compiles a copy with rejig (`tools/rejig47.py`) and runs it in t47, the c43 firmware simulator, under each rule, then
 compares every screen (SNAP) with the same Python drawing. t47 can't press keys while a program runs, so in that
 copy the key wait is replaced by SNAP and a key read from registers (and the STRUCT numbers given again);
 everything else is the real firmware.

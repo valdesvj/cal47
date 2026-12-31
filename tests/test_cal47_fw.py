@@ -1,14 +1,16 @@
 """Run CAL47 in the real C47 firmware simulator (t47) and compare each screen with the Python drawing of
 tests/test_cal47.py. The key wait (DO PAUSE 50 KEY? 14 WHILE ENDDO) is replaced by SNAP and a key read from
 R50.. (R98 points to the next one): t47 cannot press keys while a program runs.
-Needs a t47 built from c43 (make simc47 t47; its res folder next to it), rejig 0.44 or later (it knows ATEXT,
-GRFNT and KTYP) and Almanac 47's tools/c47struct.py. Today is the computer's date. Usage: python3 tests/test_cal47_fw.py PATH/TO/t47 OUTDIR [r47]
+Needs a t47 built from c43 master of 22 Dec 2026 or later (!2024: the moon glyphs; make simc47 t47; its res folder
+next to it), rejig 0.44 or later (it knows ATEXT and GRFNT; tools/rejig47.py puts back the moon glyphs, which
+rejig 0.46 does not know) and Almanac 47's tools/c47struct.py. Today is the computer's date. Usage: python3 tests/test_cal47_fw.py PATH/TO/t47 OUTDIR [r47]
 With r47, t47 is an R47 build (make simr47 t47): the arrows are sent as 61 (UP) and 71 (DOWN), the R47's codes,
-and the program takes them from KTYP."""
+and the program takes the model from VERS."""
 import os, sys, glob, subprocess, datetime, shutil
 CAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-sys.path.insert(0, os.path.join(CAL, 'tests'))
+sys.path.insert(0, os.path.join(CAL, 'tests')); sys.path.insert(0, os.path.join(CAL, 'tools'))
 import test_cal47 as T
+import rejig47
 from calref import jdn
 
 t47, out = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
@@ -25,7 +27,7 @@ src = src[:-4] + 'LBL "RI"\nWOYISO\nRTN\nLBL "RU"\nWOYUS\nRTN\nLBL "RM"\nWOYME\n
 src = '\n'.join(c47struct.number(src.split('\n'))) + '\n'          # the STRUCT numbers again, one DO less
 lst = os.path.join(out, 'CALFW.txt')
 open(lst, 'w', encoding='utf-8').write(src)
-subprocess.run([os.environ.get('REJIG') or 'rejig', lst, '-o', lst[:-4] + '.p47'], check=True)
+rejig47.compile(src, lst[:-4] + '.p47')
 
 d = datetime.date.today(); today = jdn(d.year, d.month, d.day)
 
@@ -37,12 +39,13 @@ def goto(fr, to):
     return [T.K2 if yrs > 0 else T.K8] * abs(yrs) + [T.DN if mos > 0 else T.UP] * abs(mos)
 
 
-# the softkeys and views, then the week numbers in the years the firmware's WOY had wrong before c43 !2139:
-# January 2023 (ISO: a year starting on a Sunday), January 2022 and December 2027 / January 2028 (ME: years
-# starting on a Saturday), from today's month with WEEK# on
-keys = [T.F2, T.DN, T.DN, T.UP, T.K8, T.K2, T.K2, T.K5, T.F3, T.F4, T.UP, T.F1, T.F4, T.F3, T.DN, T.F2,
-        T.K6, T.F5, T.F4, T.F1]
-keys += [T.F3] + goto((d.year, d.month), (2023, 1)) + goto((2023, 1), (2022, 1)) + goto((2022, 1), (2027, 12))
+# the softkeys and views (the run of test_cal47.py without its END), back to today's month in the month view with
+# MOON and WEEK# on, then the week numbers in the years the firmware's WOY had wrong before c43 !2139: January 2023
+# (ISO: a year starting on a Sunday), January 2022 and December 2027 / January 2028 (ME: years starting on a Saturday)
+keys = T.SOFTKEYS[:-1] + [T.K5]
+last = T.states(keys + [T.F6], dict(view=0, w=0, moon=0, rule=1.4), (d.year, d.month), (d.year, d.month))[-1]
+keys += [T.F1] * last['view'] + [T.F2] * (1 - last['moon']) + [T.F3] * (1 - last['w'])
+keys += goto((d.year, d.month), (2023, 1)) + goto((2023, 1), (2022, 1)) + goto((2022, 1), (2027, 12))
 keys += goto((2027, 12), (2028, 1)) + [T.F6]
 assert len(keys) <= 48, len(keys)
 n = 0
@@ -61,32 +64,17 @@ for rule, lab in ((1.4, 'RI'), (7.6, 'RU'), (6.5, 'RM')):
     shots = sorted(glob.glob(os.path.join(run, '2*.bmp')))
     print(lab, 'screens:', len(shots), done, errs[:3])
     # the expected states, as in test_cal47
-    st = dict(view=0, w=0, rule=rule, ym=(d.year, d.month)); states = [dict(st)]
-    for k in keys[:-1]:
-        (y, m), six = st['ym'], st['view'] == 1
-        step = lambda q: (lambda t: (t // 12, t % 12 + 1))(y * 12 + m - 1 + q)
-        if k in (T.UP, T.K4): st['ym'] = step(-6 if six else -1)
-        elif k in (T.DN, T.K6): st['ym'] = step(6 if six else 1)
-        elif k == T.K8: st['ym'] = step(-12)
-        elif k == T.K2: st['ym'] = step(12)
-        elif k in (T.K5, T.F5): st['ym'] = (d.year, d.month)
-        elif k in (T.K1, T.F3): st['w'] = 1 - st['w']
-        elif k == T.F1: st['view'] = 0
-        elif k == T.F2: st['view'] = 1
-        elif k == T.F4: st['rule'] = T.RULE_NEXT[st['rule']]
-        states.append(dict(st))
+    states = T.states(keys, dict(view=0, w=0, moon=0, rule=rule), (d.year, d.month), (d.year, d.month))
     assert len(shots) == len(states), (len(shots), len(states))
     from PIL import Image
     for i, (f, s) in enumerate(zip(shots, states)):
         im = Image.open(f).convert('L')
         frame = {(239 - yy, xx) for yy in range(240) for xx in range(400) if im.getpixel((xx, yy)) < 128}
         y, m = s['ym']
-        if s['view']: T.check_six(frame, y, m, today, s['rule'])
-        else: T.check_frame(frame, y, m, today, s['rule'], s['w'])
-        T.check_menu(frame, s['view'], s['w'], s['rule'])
+        T.check(frame, s, today)
         # nothing else on the screen: the frame is exactly calendar + menu (month view: checked by regions)
         if s['view']:
-            assert frame == T.mon_pixels(y, m - (m - 1) % 6, today, s['rule']) | T.menu_pixels(s['view'], s['w'], s['rule'])
+            assert frame == T.mon_pixels(y, m - (m - 1) % 6, today, s['rule']) | T.menu_pixels(s['view'], s['w'], s['rule'], s['moon'])
         im.resize((800, 480), Image.NEAREST).save(os.path.join(out, '%s_%02d.png' % (lab, i)))
         n += 1
 print('firmware: %d screens match the Python drawing' % n)

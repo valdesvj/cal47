@@ -1,33 +1,32 @@
-[b]CAL 47 v2.3: a calendar for the C47 / R47[/b]
+[b]CAL 47 v2.4: a calendar for the C47 / R47, now with the moon phases[/b]
 
 A calendar like the Unix [i]cal[/i] command: one month in large digits or six months at a time, today in reverse video, week numbers on or off. The week starts on Monday, Sunday or Saturday, following the calculator's week rule (ISO, US or ME). A menu on the six softkeys:
 
-[code]MONTH | 6 MON | WEEK# | ISO | TODAY | END[/code]
+[code]6 MON / MONTH | MOON | WEEK# | ISO | TODAY | END[/code]
 
-[b]New in 2.3:[/b] one file for the C47 and the R47: the program finds the model at the start and sets the arrow keys.
-
-[b]New in 2.2:[/b]
+[b]New in 2.4:[/b]
 [list]
-[*]6 MON shows a fixed half year: January to June or July to December. The arrows move one half year at a time.
-[*]Faster drawing: each week is now one line of text instead of one text per day, so a screen takes about 3 to 5 times fewer program steps.
+[*][b]MOON[/b] (F2) shows the four main moon phases (new, first quarter, full, last quarter) next to their days, with the firmware's own moon glyphs. The times are from Meeus, [i]Astronomical Algorithms[/i], ch. 49, in UT (the calculator has no time zone), so a phase late in the day can show one day off in the Americas or in Asia.
+[*]F1 swaps the view: the label names the view it goes to (6 MON in the month view, MONTH in 6 MON).
+[*]The model (C47 or R47) now comes from VERS, so the arrows are right on both with one file.
 [/list]
-Since 2.1 the week numbers come from the calculator's own WOY. The program is written with the structured commands (no GTO) and takes all its dates from the firmware. 2,788 bytes.
-
-[b]To use it:[/b] copy [i]CAL47.p47u[/i] (one file for the C47 and the R47) to PROGRAMS, READP, [b]XEQ CAL47[/b]. Your stack comes back at the end.
-
-[b]The WOY bug:[/b] the firmware's WOY gave wrong week numbers for whole years under ISO and ME (2023 under ISO: 2 January gave week 2 instead of 1). I reported it as [url=https://gitlab.com/rpncalculators/c43/-/work_items/678]c43 issue #678[/url], and the fix ([url=https://gitlab.com/rpncalculators/c43/-/merge_requests/2139]merge request !2139[/url]) is now merged. So CAL 47 needs a firmware built from master of 19 Dec 2026 or later; on older firmware it runs, but the week numbers are wrong in those years.
-
-Tested on a C47 (DM42n), and in the Python simulator and the c43 firmware simulators of the C47 and the R47; not yet on an R47. Reports welcome, especially from R47 users.
 
 [b]Keys:[/b]
 [list]
-[*][b]F1-F6[/b] (softkeys): MONTH, 6 MON, WEEK# (week numbers on / off), ISO / US / ME (the week rule), TODAY, END
-[*][b]UP / DOWN[/b] or [b]4 / 6[/b]: previous / next month (in 6 MON the previous / next half year)
-[*][b]8 / 2[/b]: previous / next year
-[*][b]5[/b]: back to today
-[*][b]1[/b]: week numbers on / off
-[*][b]0[/b] or [b]EXIT[/b]: end
+[*]F1-F6: 6 MON / MONTH, MOON, WEEK#, ISO / US / ME (the week rule), TODAY, END
+[*]UP / DOWN or 4 / 6: previous / next month (in 6 MON the previous / next half year)
+[*]8 / 2: previous / next year
+[*]5: back to today
+[*]1: week numbers on / off
+[*]0 or EXIT: end
 [/list]
-On the R47 the arrows are one row lower; CAL 47 finds the model by itself.
+
+[b]Needs[/b] a C47 / R47 firmware built from c43 master of 22 Dec 2026 or later (moon glyphs [url=https://gitlab.com/rpncalculators/c43/-/merge_requests/2024]!2024[/url], VERS in a program [url=https://gitlab.com/rpncalculators/c43/-/merge_requests/2144]!2144[/url], WOY fix [url=https://gitlab.com/rpncalculators/c43/-/merge_requests/2139]!2139[/url]). It does not run on 00.109.05.
+
+[b]To use it:[/b] copy [i]CAL47.p47[/i] (or the commented [i]CAL47.p47u[/i]) to PROGRAMS, READP, [b]XEQ CAL47[/b]. Your stack comes back at the end.
+
+Tested on a C47 (DM42n) with the moon, and in the Python simulator and the c43 firmware simulators of the C47 and the R47; not yet on an R47. Reports welcome, especially from R47 users.
 
 Source and files: [url=https://github.com/valdesvj/cal47]github.com/valdesvj/cal47[/url] (GPL-3.0)
+
+[i](Written with the help of Claude, an AI assistant; results checked against the simulators.)[/i]

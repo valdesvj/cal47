@@ -1,34 +1,32 @@
-CAL 47 v2.3: a calendar for the C47 / R47
+CAL 47 v2.4: a calendar for the C47 / R47, now with the moon phases
 
 A calendar like the Unix cal command: one month in large digits or six months at a time, today in reverse
 video, week numbers on or off. The week starts on Monday, Sunday or Saturday, following the calculator's week
-rule (ISO, US or ME). A menu on the six softkeys: MONTH | 6 MON | WEEK# | ISO | TODAY | END.
+rule (ISO, US or ME). A menu on the six softkeys: 6 MON / MONTH | MOON | WEEK# | ISO | TODAY | END.
+
+New in 2.4:
+- MOON (F2) shows the four main moon phases (new, first quarter, full, last quarter) next to their days, with
+  the firmware's own moon glyphs. The times are from Meeus, Astronomical Algorithms, ch. 49, in UT (the
+  calculator has no time zone), so a phase late in the day can show one day off in the Americas or in Asia.
+- F1 swaps the view: the label names the view it goes to (6 MON in the month view, MONTH in 6 MON).
+- The model (C47 or R47) now comes from VERS, so the arrows are right on both with one file.
 
 Keys:
-- F1-F6 (softkeys): MONTH, 6 MON, WEEK# (week numbers on / off), ISO / US / ME (the week rule), TODAY, END
+- F1-F6: 6 MON / MONTH, MOON, WEEK#, ISO / US / ME (the week rule), TODAY, END
 - UP / DOWN or 4 / 6: previous / next month (in 6 MON the previous / next half year)
 - 8 / 2: previous / next year
 - 5: back to today
 - 1: week numbers on / off
 - 0 or EXIT: end
-On the R47 the arrows are one row lower; CAL 47 finds the model by itself.
 
-New in 2.3: one file for the C47 and the R47: the program finds the model at the start and sets the
-arrow keys.
+Needs a C47 / R47 firmware built from c43 master of 22 Dec 2026 or later (moon glyphs !2024, VERS in a program
+!2144, WOY fix !2139). It does not run on 00.109.05.
 
-New in 2.2: 6 MON shows a half year, January-June or July-December, and the arrows move by half years. The screens draw faster: one text per week instead of one per day (about 3 to 5 times fewer steps). Since 2.1 the week numbers come from the calculator's own WOY. The program is written with the
-structured commands (no GTO) and takes all its dates from the firmware. 2,788 bytes.
-
-To use it: copy CAL47.p47u (one file for the C47 and the R47) to PROGRAMS, READP, XEQ CAL47. Your stack comes back
+To use it: copy CAL47.p47 (or the commented CAL47.p47u) to PROGRAMS, READP, XEQ CAL47. Your stack comes back
 at the end.
 
-The WOY bug: the firmware's WOY gave wrong week numbers for whole years under ISO and ME (2023 under ISO:
-2 January gave week 2 instead of 1). I reported it as c43 issue #678, and the fix (merge request !2139) is now
-merged. So CAL 47 needs a firmware built from master of 19 Dec 2026 or later; on older firmware it runs, but
-the week numbers are wrong in those years.
-
-Tested on a C47 (DM42n), and in the Python simulator and the c43 firmware simulators of the C47 and the R47; not yet on an R47. Reports welcome,
-especially from R47 users.
+Tested on a C47 (DM42n) with the moon, and in the Python simulator and the c43 firmware simulators of the C47
+and the R47; not yet on an R47. Reports welcome, especially from R47 users.
 
 Source and files: https://github.com/valdesvj/cal47 (GPL-3.0)
 
