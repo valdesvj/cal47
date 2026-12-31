@@ -20,27 +20,29 @@
 16 year of the month being drawn
 17 first day of the week (1 Mon .. 7 Sun)
 18 6 MON: months from R11 back to January or July (0 to -5)
-19 counter while drawing a box; the length of the day text
+19 counter while drawing a box or the moon phases; the length of the day text
 20 day 0 of the month being drawn (JDN of its 1st - 1)
 21 days in the month being drawn
 22 column of its 1st (0-6)
-23 loop counter; where the next week starts in the day text
+23 loop counter; where the next week starts in the day text; the quarter index of a moon phase (+ 40000)
 24 x of the month view's first column
+25 the model: 1 R47, 0 C47 (VERS)
 27 AGRAPH pattern: 18 ones
 28 your word size, given back at the end
 29 text being built
-30 a date (scratch)
-31 x where the next text goes; the row of the next week
-33 cell number; a week number; the menu line pattern
+30 a date (scratch); k, the moon phase number
+31 x where the next text goes; the row of the next week; M', the Moon's mean anomaly
+32 moon phases on (1) / off (0)
+33 cell number; a week number; the menu line pattern; M, the Sun's mean anomaly; the day of a moon phase
 34 what the key did: 0 nothing, 1 draw again, 2 END
-35 6 MON: block 0-5
-36 6 MON: x of the block
-37 6 MON: top row of the block
+35 6 MON: block 0-5; month view: one degree in your angular mode
+36 6 MON: x of the block; month view: 1 for a quarter, 0 for a new or full moon
+37 6 MON: top row of the block; month view: the moon phase, 0 new, 1 first quarter, 2 full, 3 last quarter
 38 AGRAPH pattern: 11 ones (6 MON today box)
 
 ## KEYS
-11 F1 MONTH
-12 F2 6 MON
+11 F1 the other view: 6 MON / MONTH
+12 F2 MOON
 13 F3 WEEK#
 14 F4 rule
 15 F5 TODAY
@@ -70,6 +72,11 @@ X, Y, Z and T go to the local registers R.00-R.03 and come back at the end, so y
 ---- Start ----
 R10-R38 cleared (R-CLR 10.29: 29 registers from R10), so the view is MONTH and the week numbers are off. Your
 word size kept in R28, then WSIZE 64 for the AGRAPH patterns (binary integers).
+
+## LBL "CAL47" > VERS |
+---- The model, once: VERS gives "C47 ..." or "R47 ..."; its first character "R" sets R25 (KEYC, LBL 90) ----
+VERS leaves the model, release and commit in X as a string (c43 !2144, 21 Dec 2026). The first character
+(αLEFT 29 of 1 character) compared with "R" says which keyboard it is.
 
 ## LBL "CAL47" > Date→ⅅ |
 ---- Today as a Julian day number, the week rule (LBL 26), and this month as the one shown (LBL 45) ----
@@ -111,7 +118,10 @@ product (R14 - a)(R14 - b)(R14 - c) is 0 when R14 is any of them. Only one actio
 ---- 1, F3 WEEK#: week numbers on / off ----
 
 ## LBL 04 > RCL 14 #13 |
----- F1 MONTH, F2 6 MON: the view ----
+---- F1: the other view, 1 - R12 ----
+
+## LBL 04 > RCL 14 #14 |
+---- F2 MOON: the moon phases on / off, R32 = 1 - R32 ----
 
 ## LBL 04 > RCL 14 #15 |
 ---- F4: the next week rule ----
@@ -122,11 +132,9 @@ product (R14 - a)(R14 - b)(R14 - c) is 0 when R14 is any of them. Only one actio
 ## LBL 90 | :KEYC:
 ---- KEYC: the arrows of an R47 get the C47 codes ----
 KEY? gives the place of a key, and the R47 has its arrows one row lower than the C47: UP 61 and DOWN 71
-(C47: 51 and 61; 71 is the shift key there). KTYP of key code 71 gives the model: 11 on a C47 (the shift key),
-12 on an R47. On an R47 the codes 51 (XEQ), 61 (UP) and 71 (DOWN) get 10 less: 41 (no key CAL47 uses), 51
-and 61, the C47 codes. x = key - 61 is -10, 0 or 10 for these three only, so x (x² - 100) = 0 tests them at
-once. KEYC uses the stack only: no register but R14, nothing kept after it (your stack comes back at the end
-of CAL47 from R.00-R.03).
+(C47: 51 and 61; 71 is the shift key there). R25 holds the model, from VERS at the start. On an R47 the codes
+51 (XEQ), 61 (UP) and 71 (DOWN) get 10 less: 41 (no key CAL47 uses), 51 and 61, the C47 codes. x = key - 61 is
+-10, 0 or 10 for these three only, so x (x² - 100) = 0 tests them at once.
 
 ## LBL 40 | :MOVE:
 ---- Move the month shown by X months (LBL 23), then draw again ----
@@ -186,11 +194,41 @@ column. The next week starts 35 characters later and 24 px lower, until the text
 ---- Today, when it is in this month: day = R10 - day 0, and 1 <= day <= days when day x (days + 1 - day) > 0;
 its cell R33 = day + column of the 1st - 1 gets its box (LBL 35) ----
 
+## LBL 30 > RCL 32 |
+---- The moon phases, when MOON is on (LBL 85) ----
+
 ## LBL 30 > RCL 13 #3 |
 ---- The week column: one number for each row used (rows = IP((column of the 1st + days + 6) / 7)) ----
 The last day of each row (day 0 + 7 x row - column of the 1st) as a date (J→ⅅℸ), then the firmware's WOY gives
 its week number by the calculator's rule. WOY needs a firmware with the fix of c43 merge request !2139 (merged
 19 Dec 2026): before it, some years under ISO and ME got wrong week numbers (c43 issue #678).
+
+## LBL 85 | :MOON:
+---- The moon phases of the month: new, first quarter, full, last quarter, each glyph right of its day ----
+Meeus, Astronomical Algorithms, ch. 49: phase number k (k + 0, .25, .5, .75 for the four phases), the mean
+phase JDE = 2451550.09766 + 29.530588861 k, then its six largest periodic terms in the Sun's mean anomaly M,
+the Moon's M' and its argument of latitude F, with the coefficients of the new and full moon or of the
+quarters (R36), and W = +0.003 / -0.003 day for the first / last quarter. 1900-2100: at most 0.16 h from the
+full series. The day is in UT: IP(JDE + 0.5) is its JDN.
+The angles are in degrees in any angular mode: 1 ASIN 90 / is one degree in the mode in use (R35), and
+LBL 86 multiplies by it before SIN, so the mode is never changed.
+Six phases from the quarter index of day 0 (+ 40000, so that IP is a floor for dates before 2000 too) cover
+the month; a phase whose day is in it gets its glyph at x + 33 of the cell, right of the today box.
+
+## LBL 85 > RCL 30 |
+---- The mean phase k: M (R33), M' (R31), and the JDE of the mean phase in X ----
+
+## LBL 85 > RCL 31 #2 |
+---- The corrections, added to X one after the other ----
+
+## LBL 85 > 0.5 |
+---- The day: IP(JDE + 0.5) - day 0; in the month when day x (days + 1 - day) > 0 ----
+
+## LBL 85 > "ћѝџѡ" |
+---- Its glyph (1 character from the four, phase + 1), at its cell R33 = day + column of the 1st - 1 ----
+
+## LBL 86 | :SIND:
+---- The sine of X degrees, in any angular mode: X mod 360, times one degree (R35) ----
 
 ## LBL 35 | :TODAYBOX:
 ---- Today in the month view: a 24 x 18 box XOR'd over the digits (AGRAPH, GRMOD 3, 2 columns a pass) ----
@@ -239,9 +277,9 @@ subtracted: column 1 with Monday first is (1 + 1) mod 7 = 2, Mo).
 
 ## LBL 60 | :MENU:
 ---- The softkey menu on the bottom line ----
-Six labels in GRFNT 20 on row 1 (the rule key shows ISO, ME or US), a line on row 21 (AGRAPH of 1#2, 400
-columns, 8 a pass: AGRAPH takes a binary integer only), five separators at x = IP(66.5 x k), then the keys that are on
-in reverse video: the view in use and WEEK#.
+Six labels in GRFNT 20 on row 1 (F1 shows the other view, 6 MON or MONTH; the rule key shows ISO, ME or US),
+a line on row 21 (AGRAPH of 1#2, 400 columns, 8 a pass: AGRAPH takes a binary integer only), five separators at
+x = IP(66.5 x k), then the keys that are on in reverse video: MOON and WEEK#.
 
 ## LBL 62 | :KEYBOX:
 ---- A key in reverse video: a 62 x 18 box XOR'd at x = X, row 2 (2 columns a pass) ----
@@ -251,7 +289,9 @@ LocR 4 | 4 local registers, R.00-R.03
 R-CLR | clear the registers of X (10.29: 29 from R10)
 WSIZE# | your word size
 WSIZE 64 | 64 bits for the AGRAPH patterns
-KTYP X | the type of the key code in X: 11 the shift key (C47), 12 another key (R47)
+VERS | X = the model, release and commit: "C47 ..." or "R47 ..."
+ASIN | arcsine, in your angular mode
+SIN | sine
 WSIZE IND 28 | your word size back (R28)
 111111111111111111#2 | 18 ones: a column of 18 pixels
 11111111111#2 | 11 ones: a column of 11 pixels
@@ -292,15 +332,19 @@ AGRAPH 38 | R38 (11 ones) at row Y, x = X; then X + 1
 "Wk" | the week column's title
 " - " | between the two months of the title
 "_ISOME US " | the rule names, 3 characters each
+"6 MONMONTH" | the labels of F1, 5 characters each
+"MOON" | the label of F2
+"R" | the first character of an R47's VERS
+"ћѝџѡ" | the glyphs of new moon, first quarter, full moon, last quarter
 RTN | return
 
 ## INLINE
 LBL "CAL47" > X=0? | month view?
 LBL "CAL47" > X≠0? | a key that does something?
-LBL "CAL47" > X=Y? | R34 = 1: draw again?
+LBL "CAL47" > X=Y? | an R47?
+LBL "CAL47" > X=Y? #2 | R34 = 1: draw again?
 LBL "CAL47" > 10.29 | R10, 29 registers
-LBL 90 > 71 | key code 71: the shift key on a C47, DOWN on an R47
-LBL 90 > 12 | type 12: an R47
+LBL 90 > X≠0? | an R47?
 LBL 90 > 61 | x = key - 61
 LBL 90 > × | x (x² - 100): 0 for 51, 61, 71 only
 LBL 90 > 10 | the C47 code: 10 less
@@ -316,9 +360,9 @@ LBL 04 > X=Y? #2 | key 2?
 LBL 04 > X=0? #3 | 5 or F5?
 LBL 04 > X=0? #4 | 1 or F3?
 LBL 04 > X=Y? #3 | F1?
-LBL 04 > 0 #2 | the month view
+LBL 04 > RCL- 12 | 1 - view: MONTH <-> 6 MON
 LBL 04 > X=Y? #4 | F2?
-LBL 04 > 1 #3 | the 6-month view
+LBL 04 > RCL- 32 | 1 - moon: on <-> off
 LBL 04 > X=Y? #5 | F4?
 LBL 04 > X=0? #5 | 0, EXIT or F6?
 LBL 04 > 2 | END
@@ -358,7 +402,8 @@ LBL 30 > 35 #2 | the next week
 LBL 30 > 24 | 24 px lower
 LBL 30 > X≤Y? | more days?
 LBL 30 > X>0? | today in this month?
-LBL 30 > X≠0? #2 | week numbers on?
+LBL 30 > X≠0? #2 | moon phases on?
+LBL 30 > X≠0? #3 | week numbers on?
 LBL 30 > 7 #3 | 7 days a row
 LBL 30 > 90 | IP((week + 90) / 100): 1 with two digits
 LBL 30 > 186 #3 | the first line, 24 px each
@@ -398,9 +443,40 @@ LBL 60 > 0 | draw mode: set pixels
 LBL 60 > 20 | the standard font
 LBL 60 > 50 | 400 columns, 8 a pass
 LBL 60 > 21 | row 21
-LBL 60 > 5 | 5 separators
+LBL 60 > 5 | 5 characters a label: R12 x 5 + 1
+LBL 60 > 5 #2 | 5 characters
+LBL 60 > 79 | x of MOON
+LBL 60 > 69 | x of the MOON box
+LBL 85 > ASIN | 90 degrees in your angular mode
+LBL 85 > 90 | / 90: one degree
+LBL 85 > 29.530588861 | the synodic month (days)
+LBL 85 > 4 | quarters
+LBL 85 > 40000 | + 40000: IP is a floor
+LBL 85 > 6 | six phases
+LBL 85 > 10000 | from 2000 Jan 6, k = 0
+LBL 85 > 4 #2 | k = q / 4 - 10000
+LBL 85 > 4 #3 | the phase: q mod 4
+LBL 85 > 2 | 1 for a quarter
+LBL 85 > 29.1053567 | M, the Sun's mean anomaly
+LBL 85 > 385.81693528 | M', the Moon's mean anomaly
+LBL 85 > 2451550.09766 #2 | the mean phase (Meeus 49.1)
+LBL 85 > -0.2213 | sin M': -0.4067, or -0.628 for a quarter
+LBL 85 > 0.172 | sin M
+LBL 85 > -0.0075 | sin 2M': 0.0161, or 0.0086 for a quarter
+LBL 85 > 390.67050284 | F, the Moon's argument of latitude
+LBL 85 > 0.0104 | sin 2F
+LBL 85 > -0.0029 | sin(M' - M): 0.0074, or 0.0045 for a quarter
+LBL 85 > -0.0067 | sin(M' + M): -0.0051, or -0.0118 for a quarter
+LBL 85 > 0.003 | W: (2 - phase) x quarter x 0.003: +0.003 first, -0.003 last quarter
+LBL 85 > X>0? | in this month?
+LBL 85 > 7 | 7 days a row
+LBL 85 > 162 | row of the first week
+LBL 85 > 33 | right of the day
+LBL 86 > 360 | a whole turn
+LBL 60 > 5 #3 | 5 separators
 LBL 60 > 66.5 | at x = 66, 133, 199, 266, 332
-LBL 60 > X≠0? | WEEK# on?
+LBL 60 > X≠0? | MOON on?
+LBL 60 > X≠0? #2 | WEEK# on?
 LBL 60 > 136 | x of WEEK#
 LBL 62 > 31 | 62 columns, 2 a pass
 LBL 62 > 3 | draw mode: XOR

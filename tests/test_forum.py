@@ -2,7 +2,7 @@
 """tests/test_forum.py - build/forum/*.p47u (the files for the forum and the C47's PROGRAMS folder): their steps
 (the '@' lines and the comments after ';' taken away) are exactly those of CAL47.txt; no line starts with ';' or '#' (rejig would make it a REM step); the header: Index, Author, Version,
 Source, then the narrative of tools/forum/CAL47.txt before the first step; a comment block before every label.
-With rejig (0.44 or later: it knows ATEXT, GRFNT and KTYP), it compiles to the same program as its plain listing.
+With rejig (0.44 or later: it knows ATEXT and GRFNT; through tools/rejig47.py), it compiles to the same program as its plain listing.
   python3 tools/build_forum.py && python3 tests/test_forum.py"""
 import os, re, sys, shutil, tempfile
 
@@ -52,10 +52,12 @@ for name in ('CAL47',):
         t = tempfile.mkdtemp()
         open(os.path.join(t, 'forum.txt'), 'w', encoding='utf-8').write('\n'.join(lines))
         open(os.path.join(t, 'plain.txt'), 'w', encoding='utf-8').write('\n'.join(plain) + '\n')
+        import rejig47                                         # rejig, with the moon glyphs put back
         for f in ('forum', 'plain'):
-            subprocess.run([rj, os.path.join(t, f + '.txt'), '-o', os.path.join(t, f + '.p47')], check=True)
+            rejig47.compile(open(os.path.join(t, f + '.txt'), encoding='utf-8').read(), os.path.join(t, f + '.p47'), rj)
         pa, pb = program(os.path.join(t, 'forum.p47')), program(os.path.join(t, 'plain.p47'))
         check(pa == pb, 'rejig: the same program as the plain listing (%s bytes)' % pa[1])
+        check(pa == program(os.path.join(ROOT, 'CAL47.p47')), 'and the same as CAL47.p47')
     else:
         print('  skip  rejig not found: the .p47 comparison is not run')
 print('ALL OK' if not FAIL else '%d FAILED' % len(FAIL))
